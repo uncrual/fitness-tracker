@@ -26,8 +26,12 @@ if (-not (Test-Path 'MoyPlan.apk')) { throw 'Нет файла MoyPlan.apk' }
 git push --quiet
 if ($LASTEXITCODE -ne 0) { throw 'git push не удался' }
 
-& $gh release view $tag *> $null
-if ($LASTEXITCODE -eq 0) {
+# «release not found» — ожидаемый ответ, а не ошибка (в PowerShell 5.1 вывод в stderr иначе останавливает скрипт)
+$ErrorActionPreference = 'Continue'
+& $gh release view $tag 2>&1 | Out-Null
+$exists = ($LASTEXITCODE -eq 0)
+$ErrorActionPreference = 'Stop'
+if ($exists) {
   # В один день версия та же (1.0.ММДД) — просто заменяем файл в ней
   Write-Host "Версия $tag уже есть, обновляю в ней APK..."
   & $gh release upload $tag 'MoyPlan.apk' --clobber
