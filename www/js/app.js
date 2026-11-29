@@ -3001,25 +3001,42 @@ let appVer = '', upd = null, updAt = 0, updBusy = false;
 const isVer = (v) => /^\d+\.\d+\.\d+$/.test(v);
 function verCmp(a, b) { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; }
 function ghFetch(url) {
-  const req = fetch(url, NATIVE ? { headers: { 'User-Agent': 'MoyPlan', Accept: 'application/vnd.github+json' } } : undefined)
-    .then((r) => (typeof r.json === 'function' ? r.json() : r));
-  return Promise.race([req, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 12000))]);
+  const req = fetch(url, NATIVE ? { headers: { 'User-Agent': 'MoyPlan' } } : undefined).then((r) => {
+    if (r && r.status && !r.ok) throw new Error('GitHub ответил ' + r.status + (r.status === 403 || r.status === 429 ? ' (слишком много запросов)' : ''));
+    return typeof r.json === 'function' ? r.json() : r;
+  });
+  return Promise.race([req, new Promise((_, rej) => setTimeout(() => rej(new Error('GitHub не ответил за 12 секунд')), 12000))]);
+}
+// Где узнать последнюю версию. Сначала — файл version.json в репозитории: обычные файлы GitHub отдаёт
+// без лимита на запросы (у API — 60 в час на IP, а у мобильного оператора один IP на тысячи людей).
+// Запасной путь — API релизов.
+async function latestRelease() {
+  try {
+    const j = await ghFetch('https://raw.githubusercontent.com/' + REPO + '/main/version.json?t=' + Date.now());
+    if (j && isVer(String(j.version || ''))) return { version: j.version, notes: String(j.notes || ''), url: j.url, apk: j.apk };
+    throw new Error('в version.json нет номера версии');
+  } catch (e1) {
+    try {
+      const j = await ghFetch('https://api.github.com/repos/' + REPO + '/releases/latest');
+      if (!j || !j.tag_name) throw new Error('пустой ответ');
+      const apk = (j.assets || []).find((x) => /\.apk$/i.test(x.name));
+      return { version: String(j.tag_name).replace(/^v/, ''), notes: String(j.body || ''), url: j.html_url, apk: apk ? apk.browser_download_url : j.html_url };
+    } catch (e2) { throw new Error((e1 && e1.message) || (e2 && e2.message) || 'нет ответа'); }
+  }
 }
 async function checkUpdate(manual) {
   if (!isVer(appVer)) { if (manual) toast(P.App ? 'Не удалось узнать версию приложения' : 'Проверка обновлений работает в приложении на телефоне'); return; }
   if (updBusy || (!manual && Date.now() - updAt < 10 * 60000)) return;
   updBusy = true;
+  if (manual) { const t = Sheet.top(); if (t && t.kind === 'about') Sheet.show(); }
   try {
-    const j = await ghFetch('https://api.github.com/repos/' + REPO + '/releases/latest');
-    const v = String((j && j.tag_name) || '').replace(/^v/, '');
-    if (!j || !j.tag_name) throw new Error('нет ответа');
+    const r = await latestRelease();
     updAt = Date.now();
     // старые релизы с номерами-датами (до версий 1.x.x) не считаются
-    const apk = (j.assets || []).find((a) => /\.apk$/i.test(a.name));
-    upd = isVer(v) && verCmp(v, appVer) > 0 ? { version: v, notes: String(j.body || ''), url: j.html_url, apk: apk ? apk.browser_download_url : j.html_url } : null;
-    if (manual) toast(upd ? 'Вышла версия ' + v : 'У тебя последняя версия — ' + appVer);
+    upd = isVer(r.version) && verCmp(r.version, appVer) > 0 ? r : null;
+    if (manual) toast(upd ? 'Вышла версия ' + r.version : 'У тебя последняя версия — ' + appVer);
   } catch (e) {
-    if (manual) toast('Не получилось проверить обновления. Есть интернет?');
+    if (manual) toast('Не получилось проверить обновления: ' + ((e && e.message) || e) + '. Есть интернет?');
   } finally { updBusy = false; }
   renderUpdate();
   const t = Sheet.top(); if (t && t.kind === 'about') Sheet.show();

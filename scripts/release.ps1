@@ -17,6 +17,7 @@ if (-not (Test-Path $gh)) { throw 'Не найден GitHub CLI (gh). Устан
 # В релиз должен попасть именно закоммиченный код
 if (git status --porcelain) { throw 'Есть незакоммиченные изменения. Сначала закоммить их, потом выпускай версию.' }
 if ($SkipBuild) { $Bump = 'none' }
+if (-not $Notes) { $Notes = 'Скачай MoyPlan.apk на телефон и установи поверх старой версии — данные сохранятся.' }
 
 function Get-Ver { (Get-Content 'package.json' -Raw | ConvertFrom-Json).version }
 $old = Get-Ver
@@ -40,7 +41,11 @@ if ($meta.elements[0].versionName -ne $ver) { throw "В собранном APK �
 if (-not (Test-Path 'MoyPlan.apk')) { throw 'Нет файла MoyPlan.apk' }
 
 if ($Bump -ne 'none') {
-  git add package.json package-lock.json
+  # version.json — по этому файлу приложение узнаёт о новой версии (обычный файл GitHub отдаёт без лимита запросов, в отличие от API)
+  $base = 'https://github.com/uncrual/fitness-tracker/releases'
+  $info = [ordered]@{ version = $ver; date = (Get-Date -Format 'yyyy-MM-dd'); notes = $Notes; url = "$base/tag/$tag"; apk = "$base/download/$tag/MoyPlan.apk" }
+  [IO.File]::WriteAllText((Join-Path $root 'version.json'), ($info | ConvertTo-Json), (New-Object Text.UTF8Encoding $false))
+  git add package.json package-lock.json version.json
   git commit --quiet -m "Версия $ver"
   if ($LASTEXITCODE -ne 0) { throw 'Не удалось закоммитить номер версии' }
 }
@@ -58,7 +63,6 @@ if ($exists) {
   Write-Host "Версия $tag уже есть, обновляю в ней APK..."
   & $gh release upload $tag 'MoyPlan.apk' --clobber
 } else {
-  if (-not $Notes) { $Notes = "Скачай MoyPlan.apk на телефон и установи поверх старой версии — данные сохранятся." }
   & $gh release create $tag 'MoyPlan.apk' --title "Мой план $ver" --notes $Notes
 }
 if ($LASTEXITCODE -ne 0) { throw 'Не удалось выложить версию на GitHub' }
