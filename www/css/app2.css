@@ -591,3 +591,6 @@ body.typing .tabbar{transform:translateY(140%);opacity:0;pointer-events:none}
 .gd.done .gd-bar i{background:var(--grad-l)}
 .gd.over .gd-bar i{background:var(--warn)}
 .pill.all{background:var(--lime);color:var(--lime-tx)}
+.upd-prog{margin-top:12px;display:flex;flex-direction:column;gap:8px;font-weight:700;font-size:14px;color:var(--mut)}
+.upd-bar{height:10px;border-radius:8px;background:var(--line);overflow:hidden}
+.upd-bar i{display:block;height:100%;border-radius:8px;background:var(--grad);transition:width .25s linear}

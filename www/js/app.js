@@ -2995,7 +2995,7 @@ async function scheduleStreakRem() {
 
 /* =================== Обновления приложения ===================
    При каждом запуске (и при возвращении в приложение — не чаще раза в 10 минут, у GitHub лимит запросов)
-   спрашиваем у GitHub последний релиз. Если он новее установленного — плашка на главной: «Скачать» и «Что нового». */
+   спрашиваем у GitHub последний релиз. Если он новее установленного — плашка на главной: «Обновить» и «Что нового». */
 const REPO = 'uncrual/fitness-tracker';
 let appVer = '', upd = null, updAt = 0, updBusy = false;
 const isVer = (v) => /^\d+\.\d+\.\d+$/.test(v);
@@ -3024,43 +3024,109 @@ async function checkUpdate(manual) {
   renderUpdate();
   const t = Sheet.top(); if (t && t.kind === 'about') Sheet.show();
 }
-function downloadUpdate() {
+// Обновить: приложение само скачивает APK и передаёт его установщику Android (UpdaterPlugin).
+// Без нативного плагина (браузер, старая сборка) — запасной путь: скачать в браузере.
+let updPhase = '', updPct = 0, updListen = false, allowPending = false;
+function setUpd(phase, pct) {
+  updPhase = phase; updPct = pct || 0;
+  renderUpdate();
+  const t = Sheet.top(); if (t && (t.kind === 'about' || t.kind === 'whatsnew')) Sheet.show();
+}
+function downloadInBrowser() {
   if (!upd) return;
-  buzz('m'); openExternal(upd.apk);
+  openExternal(upd.apk);
   toast('Скачиваю в браузере. Когда загрузится — открой файл и нажми «Установить». Данные сохранятся.');
+}
+async function downloadUpdate() {
+  if (!upd) return;
+  const U = P.Updater;
+  if (!U) { buzz('m'); downloadInBrowser(); return; }
+  if (updPhase === 'download') return;
+  // Первый раз Android должен разрешить «Моему плану» устанавливать приложения
+  try { const c = await U.canInstall(); if (!c.allowed) { Sheet.open(viewAllowInstall()); return; } } catch (e) {}
+  if (!updListen) {
+    updListen = true;
+    U.addListener('progress', (p) => { if (updPhase === 'download' && p.percent !== updPct) setUpd('download', p.percent); });
+    U.addListener('status', (s) => {
+      if (s.status === 'confirm') setUpd('install');
+      else if (s.status === 'failed') { setUpd('error'); toast('Установка не завершилась' + (s.message ? ': ' + s.message : '') + '. Можно попробовать ещё раз.'); }
+    });
+  }
+  buzz('m'); setUpd('download', 0);
+  try {
+    await U.downloadAndInstall({ url: upd.apk });
+    if (updPhase === 'download') setUpd('install');
+  } catch (e) {
+    setUpd('error');
+    toast('Не получилось скачать: ' + ((e && e.message) || e));
+  }
+}
+function viewAllowInstall() {
+  return {
+    kind: 'allow',
+    render: () => h('div', null, sheetHead('Разреши обновления'),
+      h('p', { style: 'margin:0 0 10px;font-size:15px', text: 'Чтобы «Мой план» мог обновляться сам, Android нужно один раз разрешить ему устанавливать приложения.' }),
+      h('ol', { class: 'num' },
+        h('li', { text: 'Нажми «Открыть настройки».' }),
+        h('li', { text: 'Включи «Разрешить из этого источника».' }),
+        h('li', { text: 'Вернись назад — обновление начнётся само.' })),
+      h('button', { class: 'btn full', onclick: () => { allowPending = true; P.Updater.openInstallSettings().catch(() => { allowPending = false; toast('Не получилось открыть настройки'); }); } }, 'Открыть настройки'),
+      h('button', { class: 'link-btn', style: 'color:var(--mut);margin:10px auto 0', onclick: () => { Sheet.close(); downloadInBrowser(); } }, 'Скачать через браузер'))
+  };
+}
+// Вернулись из настроек: если разрешили — сразу обновляем
+async function afterAllow() {
+  if (!allowPending || !P.Updater) return;
+  allowPending = false;
+  try {
+    const c = await P.Updater.canInstall();
+    if (c.allowed) { if (Sheet.top() && Sheet.top().kind === 'allow') Sheet.close(); downloadUpdate(); }
+    else toast('Разрешение не включено. Без него можно скачать через браузер.');
+  } catch (e) {}
+}
+// Кнопки обновления (на плашке и в «О приложении») — в зависимости от этапа
+function updActions(withNews) {
+  if (updPhase === 'download') return h('div', { class: 'upd-prog' },
+    h('div', { class: 'upd-bar' }, h('i', { style: 'width:' + Math.max(3, updPct) + '%' })),
+    h('span', { text: updPct >= 0 ? 'Скачиваю… ' + updPct + '%' : 'Скачиваю…' }));
+  if (updPhase === 'install') return h('div', { class: 'upd-prog' },
+    h('span', { text: 'Подтверди установку в окне Android — приложение перезапустится уже новым.' }),
+    h('button', { class: 'link-btn', style: 'color:var(--a2);margin:6px 0 0', onclick: downloadUpdate }, 'Окно не появилось? Ещё раз'));
+  return h('div', null,
+    h('div', { class: 'btns' },
+      h('button', { class: 'btn', onclick: downloadUpdate }, updPhase === 'error' ? 'Повторить' : 'Обновить'),
+      withNews ? h('button', { class: 'btn sec', onclick: () => Sheet.open(viewWhatsNew()) }, 'Что нового') : h('button', { class: 'btn sec', onclick: downloadInBrowser }, 'Через браузер')),
+    updPhase === 'error' && withNews ? h('button', { class: 'link-btn', style: 'color:var(--mut);margin:8px 0 0', onclick: downloadInBrowser }, 'Скачать через браузер') : null);
 }
 function renderUpdate() {
   const c = $('updCard'); if (!c) return;
-  const show = !!upd && S.cfg.updSkip !== upd.version;
+  const show = !!upd && (S.cfg.updSkip !== upd.version || !!updPhase);
   c.classList.toggle('hide', !show);
   c.innerHTML = '';
   if (!show) return;
   append(c, [
     h('div', { class: 'upd-row' }, h('span', { class: 'upd-ic', text: '🎉' }),
       h('div', { class: 't' }, h('b', { text: 'Вышла версия ' + upd.version }), h('small', { text: 'У тебя ' + appVer + ' · данные сохранятся' })),
-      h('button', { class: 'icon-btn', 'aria-label': 'Напомнить позже', onclick: () => {
+      updPhase ? null : h('button', { class: 'icon-btn', 'aria-label': 'Напомнить позже', onclick: () => {
         S.cfg.updSkip = upd.version; save(); renderUpdate(); buzz('l');
-        toast('Хорошо. Скачать эту версию можно в «Профиль → О приложении».');
+        toast('Хорошо. Обновиться можно в «Профиль → О приложении».');
       } }, icon(IC.x))),
-    h('div', { class: 'btns' },
-      h('button', { class: 'btn', onclick: downloadUpdate }, 'Скачать'),
-      h('button', { class: 'btn sec', onclick: () => Sheet.open(viewWhatsNew()) }, 'Что нового'))
+    updActions(true)
   ]);
 }
 function viewWhatsNew() {
   return {
+    kind: 'whatsnew',
     render: () => h('div', null, sheetHead('Версия ' + upd.version),
-      h('div', { class: 'whatsnew' }, noteBody(upd.notes.replace(/\r/g, '').replace(/\*\*/g, '')) ),
-      h('button', { class: 'btn full', onclick: () => { downloadUpdate(); Sheet.close(); } }, 'Скачать и установить'),
-      h('p', { class: 'mut', style: 'font-size:13px;margin:10px 2px 0', text: 'Файл скачается в браузере. Открой его и нажми «Установить» — приложение обновится поверх, данные сохранятся.' }))
+      h('div', { class: 'whatsnew' }, noteBody(upd.notes.replace(/\r/g, '').replace(/\*\*/g, ''))),
+      updActions(false))
   };
 }
-// Блок в «О приложении»: версия, проверка и скачивание
+// Блок в «О приложении»: версия, проверка и обновление
 function updateBlock() {
   return h('div', { class: 'upd-about' },
     h('div', { class: 'sec-t', text: 'Обновления' }),
-    upd ? h('div', { class: 'msg', style: 'margin-top:4px' }, 'Вышла версия ' + upd.version + '.',
-      h('div', { class: 'btns' }, h('button', { class: 'btn', onclick: downloadUpdate }, 'Скачать'), h('button', { class: 'btn sec', onclick: () => Sheet.push(viewWhatsNew()) }, 'Что нового')))
+    upd ? h('div', { class: 'msg', style: 'margin-top:4px' }, 'Вышла версия ' + upd.version + '.', updActions(false))
       : h('p', { class: 'mut', style: 'font-size:14px;margin:4px 0 0', text: appVer ? 'Установлена версия ' + appVer + '. Приложение само проверяет обновления при каждом запуске.' : 'Проверка обновлений работает в приложении на телефоне.' }),
     upd ? null : h('button', { class: 'btn sec full', onclick: () => checkUpdate(true) }, updBusy ? 'Проверяю…' : 'Проверить обновления'));
 }
@@ -3113,7 +3179,7 @@ function bind() {
   const dayCheck = () => { if (tk() !== lastDay && !Sheet.isOpen()) { if (D === lastDay) D = tk(); lastDay = tk(); actTodayKnown = activeDay(tk()); renderAll(); scheduleStreakRem(); } };
   setInterval(dayCheck, 60000);
   document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); else if (!P.App) onResume(); });
-  onResume = () => { dayCheck(); renderAll(); hcSync(false); scheduleStreakRem(); checkUpdate(false); };
+  onResume = () => { dayCheck(); renderAll(); hcSync(false); scheduleStreakRem(); checkUpdate(false); afterAllow(); };
   window.addEventListener('resize', () => { if (cur === 2) { renderChart(); renderStats(); } });
 }
 // Смахнуть шторку вниз. Направление решается по первому движению пальца:
