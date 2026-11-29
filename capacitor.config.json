@@ -1,0 +1,23 @@
+{
+  "appId": "app.moyplan.tracker",
+  "appName": "Мой план",
+  "webDir": "www",
+  "backgroundColor": "#0B0C10",
+  "android": {
+    "backgroundColor": "#0B0C10"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_plan",
+      "iconColor": "#FF4F5E"
+    },
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}

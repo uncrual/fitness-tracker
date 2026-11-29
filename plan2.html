@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f7d5b">
+<title>Мой план</title>
+<style>
+:root{--bg:#f4f5f2;--card:#fff;--tx:#1c1d1b;--mut:#6c6e68;--ac:#2f7d5b;--acs:#e0f0e8;--bd:#e3e4de;--warn:#b5651d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141514;--card:#202220;--tx:#ecede9;--mut:#9b9d96;--ac:#5fc08f;--acs:#1e3228;--bd:#323430;--warn:#e0a060}}
+:root[data-theme="dark"]{--bg:#141514;--card:#202220;--tx:#ecede9;--mut:#9b9d96;--ac:#5fc08f;--acs:#1e3228;--bd:#323430;--warn:#e0a060}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:520px;margin:0 auto;padding:12px 14px 96px}
+.top{display:flex;align-items:center;gap:12px;padding:8px 2px 14px}
+.top svg{width:44px;height:44px;flex:none}
+.top h1{font-size:20px;margin:0}
+.top div div{color:var(--mut);font-size:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:16px;margin-bottom:12px}
+.card h2{font-size:16px;margin:0 0 10px}
+.mut{color:var(--mut);font-size:14px}
+.big{font-size:30px;font-weight:650;line-height:1.1}
+.ringw{display:flex;align-items:center;gap:16px}
+.ringw svg{width:128px;height:128px;flex:none}
+.bar{height:8px;background:var(--acs);border-radius:6px;overflow:hidden;margin:6px 0 10px}
+.bar i{display:block;height:100%;background:var(--ac);border-radius:6px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--bd)}
+.row:first-of-type{border-top:0}
+.row input[type=checkbox]{width:26px;height:26px;accent-color:var(--ac);flex:none}
+.row label{flex:1}
+.f{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+input[type=text],input[type=number],textarea{flex:1;min-width:0;padding:12px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx);font:inherit}
+textarea{width:100%;height:90px;font-size:12px;margin-top:8px}
+.btn{padding:12px 16px;border:0;border-radius:12px;background:var(--ac);color:#fff;font:inherit;font-weight:600}
+.btn.g{background:var(--acs);color:var(--ac)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{padding:8px 12px;border-radius:20px;background:var(--acs);color:var(--ac);border:0;font:inherit;font-size:14px}
+.msg{background:var(--acs);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:15px}
+.msg.w{color:var(--warn)}
+.it{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--bd)}
+.it:first-of-type{border-top:0}
+.it span:first-child{flex:1}
+.it button{border:0;background:none;color:var(--mut);font-size:22px;padding:0 6px}
+ul{margin:6px 0;padding-left:20px}
+li{margin:5px 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{padding:7px 0;border-top:1px solid var(--bd)}
+td:last-child{text-align:right}
+#spark{width:100%;height:110px;display:block}
+.hide{display:none}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;border:0;background:none;color:var(--mut);font:inherit;font-size:12px;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--ac);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<div class="top">
+<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="var(--acs)"/><circle cx="28" cy="12" r="4" fill="var(--ac)"/><path d="M27 18l-5 7 5 4-2 9M22 25l-6 2M27 29l6 3" fill="none" stroke="var(--ac)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div><h1>Мой план</h1><div id="hello"></div></div>
+</div>
+
+<section id="s0">
+<div class="card"><div class="ringw">
+<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--acs)" stroke-width="12"/><circle id="ring" cx="60" cy="60" r="52" fill="none" stroke="var(--ac)" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7" transform="rotate(-90 60 60)"/><text id="rl" x="60" y="62" text-anchor="middle" font-size="22" font-weight="700" fill="var(--tx)">0</text><text x="60" y="80" text-anchor="middle" font-size="11" fill="var(--mut)">ккал осталось</text></svg>
+<div style="flex:1"><div class="big" id="eat">0</div><div class="mut">съедено из 2200 ккал</div><div class="mut" style="margin-top:8px">Белок: <b id="pr">0</b> из 110–130 г</div></div>
+</div><div id="kmsg"></div></div>
+<div class="card"><h2>Шаги</h2><div class="f" style="margin-top:0"><input id="st" type="number" inputmode="numeric" placeholder="Сегодня шагов"></div><div class="bar"><i id="sb" style="width:0"></i></div><div class="mut">Цель: 6–10 тысяч</div></div>
+<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2>Сегодня</h2><span class="mut" id="cnt"></span></div><div id="list"></div><div class="mut" id="streak" style="margin-top:8px"></div></div>
+<div class="card"><h2>Плохой день</h2>15 минут прогулки и не есть из упаковки. Это не ноль, день засчитан.</div>
+<div class="card"><h2>Тянет в холодильник</h2><ul><li>Подожди 10 минут, выпей воды или чай</li><li>Если голод настоящий: порция на тарелку, сесть, есть</li><li>Бери то, что на виду: яблоко, огурец, творог</li></ul></div>
+</section>
+
+<section id="s1" class="hide">
+<div class="card"><h2>Добавить еду</h2>
+<div class="f" style="margin-top:0"><input id="fn" type="text" placeholder="Что съел"></div>
+<div class="f"><input id="fk" type="number" inputmode="numeric" placeholder="ккал"><input id="fp" type="number" inputmode="decimal" placeholder="белок, г"><button class="btn" id="fa">Добавить</button></div>
+<div class="mut" style="margin-top:10px">Мои частые, одно нажатие:</div><div class="chips" id="chips"></div></div>
+<div class="card"><h2>Съедено сегодня</h2><div id="fl"></div><div class="mut" id="ft" style="margin-top:8px"></div></div>
+</section>
+
+<section id="s2" class="hide">
+<div class="card"><h2>Вес сегодня</h2><div class="f" style="margin-top:0"><input id="wi" type="number" step="0.1" inputmode="decimal" placeholder="кг, например 89.2"><button class="btn" id="ws">Записать</button></div></div>
+<div class="card"><h2>Среднее за 7 дней</h2><div class="big" id="wavg">—</div><div class="mut" id="wprev"></div><div id="wmsg"></div><svg id="spark" viewBox="0 0 300 110" preserveAspectRatio="none"></svg></div>
+<div class="card"><h2>Талия, раз в 2 недели</h2><div class="mut">Лентой на уровне пупка</div><div class="f"><input id="wa" type="number" step="0.5" inputmode="decimal" placeholder="см"><button class="btn" id="was">Записать</button></div><table id="wat"></table></div>
+<div class="card"><h2>Записи веса</h2><table id="wt"></table></div>
+</section>
+
+<section id="s3" class="hide">
+<div class="card"><h2>План</h2><ul><li>Утром: вес, записать</li><li>2200 ккал (не больше 2300, не меньше 1900)</li><li>Белок 110–130 г</li><li>Порцию накладываю один раз, из упаковки не ем</li><li>Шаги 6–10 тысяч</li><li>Вечером решить, что ем завтра</li><li>Доставка и сэндвичи 1–2 раза в неделю</li><li>Сладкое дома не держу</li></ul></div>
+<div class="card"><h2>Проверка через 3 недели</h2><ul><li>Падает 0,3–0,7 кг в неделю: не меняю</li><li>Не падает: минус 200 ккал или плюс 2–3 тысячи шагов</li><li>Падает быстрее 1 кг в неделю: добавляю еды</li></ul></div>
+<div class="card"><h2>Резервная копия</h2><div class="mut">Данные хранятся в этом браузере. Чтобы перенести на другой телефон или не потерять: нажми «Экспорт», скопируй текст и сохрани в заметку. Для восстановления вставь текст и нажми «Импорт».</div>
+<textarea id="bk" placeholder="Здесь появится копия"></textarea>
+<div class="f"><button class="btn" id="ex">Экспорт</button><button class="btn g" id="im">Импорт</button></div><div id="bm" class="mut" style="margin-top:8px"></div></div>
+</section>
+</main>
+<nav id="nv">
+<button data-t="0" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>Сегодня</button>
+<button data-t="1"><svg viewBox="0 0 24 24"><path d="M7 3v7a2 2 0 004 0V3M9 12v9M17 3c-2.2 1.6-3 4-3 7h3v11"/></svg>Еда</button>
+<button data-t="2"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 10a4 4 0 018 0M12 10l2-2.5"/></svg>Вес</button>
+<button data-t="3"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Ещё</button>
+</nav>
+<script>
+var KEY='plan_v1',GOAL=2200;
+var S={days:{},weights:{},waist:{},food:{},saved:{}};
+try{var r=localStorage.getItem(KEY);if(r){var p=JSON.parse(r);for(var q in S)if(p[q])S[q]=p[q];}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function $(i){return document.getElementById(i);}
+function pad(n){return String(n).padStart(2,'0');}
+function dk(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function parse(k){var a=k.split('-');return new Date(+a[0],+a[1]-1,+a[2]);}
+function tk(){return dk(new Date());}
+function fmtD(k){var d=parse(k);return pad(d.getDate())+'.'+pad(d.getMonth()+1);}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var ITEMS=['Вес утром записан','Порции один раз, из упаковки не ел','Белок в каждом приёме пищи','Шаги 6–10 тысяч','Решил, что ем завтра'];
+function day(k){if(!S.days[k])S.days[k]={c:[0,0,0,0,0],kc:'',st:''};return S.days[k];}
+function done(k){var d=S.days[k];return d?d.c.reduce(function(a,b){return a+(b?1:0);},0):0;}
+function foods(k){return S.food[k]||(S.food[k]=[]);}
+function sums(){var f=foods(tk()),k=0,p=0;f.forEach(function(e){k+=e.k;p+=e.p;});return{k:k,p:p};}
+function sorted(o){return Object.keys(o).sort();}
+function addFood(n,k,p){
+n=n.trim();k=Math.round(+k);p=+p||0;
+if(!n||!isFinite(k)||k<0||k>5000)return;
+foods(tk()).push({n:n,k:k,p:p});
+delete S.saved[n];S.saved[n]={k:k,p:p};
+var ks=Object.keys(S.saved);while(ks.length>10){delete S.saved[ks.shift()];}
+save();renderAll();}
+function renderToday(){
+var d=day(tk()),s=sums(),now=new Date();
+var wd=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+$('hello').textContent=wd[now.getDay()]+', '+fmtD(tk());
+var left=GOAL-s.k;
+$('rl').textContent=left;
+$('ring').setAttribute('stroke-dashoffset',(326.7*(1-Math.max(0,Math.min(1,s.k/GOAL)))).toFixed(1));
+$('ring').setAttribute('stroke',s.k>2300?'var(--warn)':'var(--ac)');
+$('eat').textContent=s.k;$('pr').textContent=Math.round(s.p);
+var m=$('kmsg');m.innerHTML='';
+if(s.k>2300){m.innerHTML='<div class="msg w">Выше 2300. Не страшно, завтра просто по плану.</div>';}
+var st=+d.st||0;$('st').value=d.st;
+$('sb').style.width=Math.min(100,st/100)+'%';
+var l=$('list');l.innerHTML='';
+ITEMS.forEach(function(t,i){
+var row=document.createElement('div');row.className='row';
+var cb=document.createElement('input');cb.type='checkbox';cb.id='c'+i;cb.checked=!!d.c[i];
+cb.onchange=function(){d.c[i]=cb.checked?1:0;save();renderToday();};
+var lb=document.createElement('label');lb.htmlFor='c'+i;lb.textContent=t;
+row.appendChild(cb);row.appendChild(lb);l.appendChild(row);});
+$('cnt').textContent=done(tk())+' из 5';
+var n=0,c=new Date();if(done(dk(c))<4)c.setDate(c.getDate()-1);
+while(done(dk(c))>=4){n++;c.setDate(c.getDate()-1);}
+$('streak').textContent=n>0?'Дней подряд с 4 из 5 и больше: '+n:'Хороший день: 4 из 5 и больше.';}
+$('st').oninput=function(){day(tk()).st=this.value;save();var st=+this.value||0;$('sb').style.width=Math.min(100,st/100)+'%';};
+function renderFood(){
+var f=foods(tk()),s=sums(),l=$('fl');l.innerHTML='';
+if(!f.length)l.innerHTML='<div class="mut">Пока пусто</div>';
+f.forEach(function(e,i){
+var r=document.createElement('div');r.className='it';
+r.innerHTML='<span>'+esc(e.n)+'</span><span class="mut">'+e.k+' ккал'+(e.p?' · '+e.p+' г':'')+'</span>';
+var b=document.createElement('button');b.textContent='×';b.setAttribute('aria-label','Удалить');
+b.onclick=function(){f.splice(i,1);save();renderAll();};
+r.appendChild(b);l.appendChild(r);});
+$('ft').textContent='Итого: '+s.k+' ккал, белок '+Math.round(s.p)+' г';
+var ch=$('chips');ch.innerHTML='';
+Object.keys(S.saved).reverse().forEach(function(n){
+var b=document.createElement('button');b.className='chip';b.textContent=n+' · '+S.saved[n].k;
+b.onclick=function(){addFood(n,S.saved[n].k,S.saved[n].p);};ch.appendChild(b);});
+if(!Object.keys(S.saved).length)ch.innerHTML='<span class="mut">Появятся после первых записей</span>';}
+$('fa').onclick=function(){addFood($('fn').value,$('fk').value,$('fp').value);$('fn').value='';$('fk').value='';$('fp').value='';};
+function avg(a,b){
+var t=parse(tk()),sum=0,n=0;
+sorted(S.weights).forEach(function(k){var ago=Math.round((t-parse(k))/86400000);if(ago>=a&&ago<=b){sum+=S.weights[k];n++;}});
+return n?sum/n:null;}
+function renderWeight(){
+var a=avg(0,6),b=avg(7,13),m=$('wmsg');m.innerHTML='';
+$('wavg').textContent=a===null?'—':a.toFixed(1)+' кг';
+if(a===null){$('wprev').textContent='Записывай вес каждое утро, через неделю появится среднее.';}
+else if(b===null){$('wprev').textContent='Для сравнения нужно две недели записей.';}
+else{
+var loss=b-a;
+$('wprev').textContent='Неделей раньше: '+b.toFixed(1)+' кг · изменение: '+(loss>=0?'−':'+')+Math.abs(loss).toFixed(1)+' кг';
+var t,w=false;
+if(loss>1){t='Падает быстрее 1 кг в неделю. Добавь еды, иначе не продержишься.';w=true;}
+else if(loss>=0.3){t='Темп хороший, ничего не меняй.';}
+else{t='Почти не падает. Если так 3 недели подряд: минус 200 ккал или плюс 2–3 тысячи шагов.';w=true;}
+m.innerHTML='<div class="msg'+(w?' w':'')+'">'+t+'</div>';}
+var ks=sorted(S.weights),tb=$('wt');tb.innerHTML='';
+ks.slice(-10).reverse().forEach(function(k){tb.insertAdjacentHTML('beforeend','<tr><td>'+fmtD(k)+'</td><td>'+S.weights[k].toFixed(1)+' кг</td></tr>');});
+var wt=$('wat');wt.innerHTML='';
+sorted(S.waist).slice(-6).reverse().forEach(function(k){wt.insertAdjacentHTML('beforeend','<tr><td>'+fmtD(k)+'</td><td>'+S.waist[k]+' см</td></tr>');});
+var sp=$('spark'),pts=ks.slice(-30).map(function(k){return S.weights[k];});sp.innerHTML='';
+if(pts.length>1){
+var mn=Math.min.apply(null,pts),mx=Math.max.apply(null,pts),rg=(mx-mn)||1;
+var d=pts.map(function(v,i){return (i*300/(pts.length-1)).toFixed(1)+','+(95-(v-mn)/rg*80).toFixed(1);}).join(' ');
+sp.innerHTML='<polyline points="'+d+'" fill="none" stroke="var(--ac)" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>';}}
+$('ws').onclick=function(){
+var v=parseFloat($('wi').value.replace(',','.'));if(!isFinite(v)||v<30||v>300)return;
+S.weights[tk()]=v;day(tk()).c[0]=1;save();$('wi').value='';renderAll();};
+$('was').onclick=function(){
+var v=parseFloat($('wa').value.replace(',','.'));if(!isFinite(v)||v<30||v>250)return;
+S.waist[tk()]=v;save();$('wa').value='';renderWeight();};
+$('ex').onclick=function(){var t=$('bk');t.value=JSON.stringify(S);t.focus();t.select();$('bm').textContent='Скопируй весь текст и сохрани в заметку.';};
+$('im').onclick=function(){
+try{var p=JSON.parse($('bk').value);if(!p||typeof p!=='object')throw 0;
+S={days:p.days||{},weights:p.weights||{},waist:p.waist||{},food:p.food||{},saved:p.saved||{}};
+save();renderAll();$('bm').textContent='Готово, данные восстановлены.';}
+catch(e){$('bm').textContent='Не получилось: вставь текст копии целиком.';}};
+function renderAll(){renderToday();renderFood();renderWeight();}
+document.querySelectorAll('#nv button').forEach(function(b){
+b.onclick=function(){
+document.querySelectorAll('#nv button').forEach(function(x){x.classList.toggle('on',x===b);});
+for(var i=0;i<4;i++)$('s'+i).classList.toggle('hide',String(i)!==b.dataset.t);
+window.scrollTo(0,0);};});
+renderAll();
+</script>
+</body>
+</html>

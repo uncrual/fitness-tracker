@@ -1,0 +1,13 @@
+node_modules/
+MoyPlan.apk
+# Ключ подписи: храни копию в надёжном месте, но не выкладывай в интернет
+keys/
+
+# На всякий случай — ключи и пароли подписи в любом месте проекта
+*.jks
+*.keystore
+keystore.properties
+# Служебное
+.claude/settings.local.json
+.DS_Store
+Thumbs.db

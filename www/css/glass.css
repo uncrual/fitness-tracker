@@ -1,0 +1,184 @@
+/* =====================================================================
+   Тема Liquid Glass: полупрозрачные стеклянные слои над живым фоном из фото.
+   Дорогое размытие (backdrop-filter) — только у элементов поверх контента:
+   нижняя панель, шторка, тост, переключатель даты. Карточки лежат на уже мягком фоне,
+   поэтому им достаточно полупрозрачности и бликов — прокрутка остаётся лёгкой.
+   ===================================================================== */
+
+.aurora{display:none}
+
+:root[data-theme="glass"]{
+  --bg:#120F2B;
+  --card:rgba(255,255,255,.085);
+  --card2:rgba(255,255,255,.09);
+  --line:rgba(255,255,255,.13);
+  --tx:#FFFFFF;--mut:rgba(255,255,255,.8);--mut2:rgba(255,255,255,.58);
+  --input:rgba(255,255,255,.10);
+  --nav:rgba(255,255,255,.12);
+  --shadow:0 16px 40px rgba(5,4,25,.35);--shadow-s:0 8px 24px rgba(5,4,25,.25);
+  --lime:#D4FF4A;--lime-tx:#14170A;
+  --glass-rim:linear-gradient(150deg,rgba(255,255,255,.62),rgba(255,255,255,.08) 34%,rgba(255,255,255,.04) 62%,rgba(255,255,255,.3));
+  --glass-hi:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,255,255,.04);
+  color-scheme:dark;
+}
+
+/* ---------- Живой фон из фото ----------
+   Два слоя: новое фото плавно проявляется поверх старого. Медленное приближение
+   (как заставки Apple) двигает только один слой — это дёшево для телефона. */
+.bgphoto{display:none}
+[data-theme="glass"] .bgphoto{display:block;position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#15112E}
+[data-theme="glass"] .bgphoto i{position:absolute;inset:-5%;background:#15112E center/cover no-repeat;opacity:0;transition:opacity .9s ease;will-change:transform,opacity}
+[data-theme="glass"] .bgphoto i.on{opacity:1}
+[data-theme="glass"] .bgphoto.live i{animation:kenburns 24s ease-in-out infinite alternate}
+[data-theme="glass"] .bgphoto.live i:nth-child(2){animation-name:kenburns2}
+@keyframes kenburns{from{transform:scale(1.02) translate3d(0,0,0)}to{transform:scale(1.13) translate3d(-2.5%,-2%,0)}}
+@keyframes kenburns2{from{transform:scale(1.12) translate3d(2%,-1%,0)}to{transform:scale(1.02) translate3d(0,1.5%,0)}}
+/* затемнение, чтобы текст читался на любом фото */
+[data-theme="glass"] .bgphoto::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(12,9,30,.5) 0%,rgba(12,9,30,.62) 30%,rgba(12,9,30,.74) 65%,rgba(12,9,30,.84) 100%)}
+
+[data-theme="glass"] body{background:transparent}
+
+/* Шапки: фон уже фото — свою картинку в шапке не показываем */
+[data-theme="glass"] .hero-img{display:none}
+[data-theme="glass"] .hero::after{background:none}
+[data-theme="glass"] .hero{border-radius:0}
+[data-theme="glass"] .hero h1,[data-theme="glass"] .hero-sub,[data-theme="glass"] .eyebrow{text-shadow:0 2px 16px rgba(0,0,0,.45)}
+/* Карточки с собственным фото внутри — в этой теме просто стекло */
+[data-theme="glass"] .photo .ph,[data-theme="glass"] .banner{display:none}
+[data-theme="glass"] .photo::after{display:none}
+[data-theme="glass"] .photo{min-height:0}
+
+/* ---------- Стеклянная поверхность (общий рецепт) ---------- */
+/* Панель, шторка и тост уже position:fixed — им relative не нужен (иначе «уедут» со своего места) */
+[data-theme="glass"] .card,
+[data-theme="glass"] .qa,
+[data-theme="glass"] .datenav .dn,
+[data-theme="glass"] .fab{position:relative}
+[data-theme="glass"] .card::before,
+[data-theme="glass"] .qa::before,
+[data-theme="glass"] .tabbar::before,
+[data-theme="glass"] .sheet::before,
+[data-theme="glass"] .toast::before,
+[data-theme="glass"] .datenav .dn::before,
+[data-theme="glass"] .fab::before{
+  /* блик по краю: градиентная рамка 1px */
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:3;
+  background:var(--glass-rim);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+
+/* Карточки */
+[data-theme="glass"] .card{
+  /* белый блик + лёгкий тёмный оттенок, чтобы текст читался поверх фото */
+  background:linear-gradient(160deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.05) 45%,rgba(255,255,255,.09) 100%),rgba(16,12,40,.42);
+  /* матовое стекло: то, что позади, размыто — текст читается на любом фото */
+  -webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);
+  box-shadow:var(--glass-hi),var(--shadow-s);border-radius:28px}
+[data-theme="glass"] .card.lift{
+  background:linear-gradient(160deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.07) 50%,rgba(255,255,255,.12) 100%),rgba(16,12,40,.3);
+  -webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);
+  box-shadow:var(--glass-hi),var(--shadow)}
+[data-theme="glass"] .card.perfect{box-shadow:0 0 0 2px var(--lime),0 0 32px rgba(212,255,74,.35),var(--glass-hi)}
+
+/* Внутренние плашки */
+[data-theme="glass"] .stat,[data-theme="glass"] .macro,[data-theme="glass"] .streak,[data-theme="glass"] .total,
+[data-theme="glass"] .kv div,[data-theme="glass"] .calc,[data-theme="glass"] .pill,[data-theme="glass"] .pv-tot div:not(:first-child){
+  background:rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.07)}
+[data-theme="glass"] .ring-track{stroke:rgba(255,255,255,.12)}
+[data-theme="glass"] .ring-box::before{background:radial-gradient(circle,rgba(255,79,140,.35),rgba(255,79,140,0) 70%)}
+[data-theme="glass"] .mini{background:rgba(255,255,255,.12)}
+[data-theme="glass"] .segs i{background:rgba(255,255,255,.12)}
+[data-theme="glass"] .it .k{background:rgba(255,255,255,.1)}
+
+/* Быстрые плитки: цветное стекло */
+[data-theme="glass"] .qa{border-radius:26px;box-shadow:var(--glass-hi),0 12px 30px rgba(10,6,40,.35)}
+[data-theme="glass"] .qa-w{background:linear-gradient(140deg,rgba(123,92,255,.85),rgba(61,139,255,.55))}
+[data-theme="glass"] .qa-f{background:linear-gradient(140deg,rgba(255,178,63,.85),rgba(255,61,139,.6))}
+[data-theme="glass"] .qa::after{background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.45),rgba(255,255,255,0) 60%);opacity:.6}
+
+/* Поля ввода и кнопки */
+[data-theme="glass"] .in,[data-theme="glass"] .time,[data-theme="glass"] .stepper input,[data-theme="glass"] .steps-in input{
+  background:rgba(255,255,255,.09);box-shadow:inset 0 1px 2px rgba(0,0,0,.18),inset 0 0 0 1px rgba(255,255,255,.1)}
+[data-theme="glass"] .in:focus{border-color:rgba(255,255,255,.55);background:rgba(255,255,255,.13)}
+[data-theme="glass"] .btn{box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 26px rgba(255,61,139,.35)}
+[data-theme="glass"] .btn.v{box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 26px rgba(61,139,255,.35)}
+[data-theme="glass"] .btn.sec,[data-theme="glass"] .step-btn,[data-theme="glass"] .back,[data-theme="glass"] .plus,
+[data-theme="glass"] .star,[data-theme="glass"] .icon-btn:active,[data-theme="glass"] .unit-sw,[data-theme="glass"] .seg{
+  background:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.08)}
+[data-theme="glass"] .seg button.on,[data-theme="glass"] .unit-sw button.on{
+  background:rgba(255,255,255,.24);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 14px rgba(0,0,0,.2)}
+[data-theme="glass"] .btn.danger-btn{background:rgba(255,90,90,.08)}
+[data-theme="glass"] .chip,[data-theme="glass"] .qchips button,[data-theme="glass"] .mealsel button,[data-theme="glass"] .opt,[data-theme="glass"] .add-line{
+  background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.16)}
+[data-theme="glass"] .mealsel button.on{background:rgba(255,255,255,.9);color:#1A1440;border-color:transparent}
+[data-theme="glass"] .opt.on{background:rgba(255,61,139,.16);border-color:rgba(255,120,170,.7)}
+[data-theme="glass"] .sw{background:rgba(255,255,255,.16);box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
+[data-theme="glass"] .sw.on{background:var(--lime)}
+[data-theme="glass"] .box{border-color:rgba(255,255,255,.45)}
+[data-theme="glass"] .msg{background:rgba(212,255,74,.12);border-color:rgba(212,255,74,.3)}
+[data-theme="glass"] .msg.w{background:rgba(255,181,71,.13)}
+[data-theme="glass"] .glass .gs{stroke:rgba(255,255,255,.45)}
+
+/* ---------- Плавающая стеклянная панель снизу ---------- */
+[data-theme="glass"] .tabbar{
+  left:12px;right:12px;bottom:calc(10px + var(--sab));max-width:536px;margin:0 auto;
+  padding:8px 10px;border-radius:32px;border-top:0;
+  background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.1)),rgba(30,22,70,.35);
+  -webkit-backdrop-filter:blur(28px) saturate(190%);backdrop-filter:blur(28px) saturate(190%);
+  box-shadow:var(--glass-hi),0 18px 40px rgba(5,4,25,.45)}
+[data-theme="glass"] .tab{color:rgba(255,255,255,.6);border-radius:22px}
+[data-theme="glass"] .tab.on{color:#fff;background:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+[data-theme="glass"] .tab.on svg{stroke:#fff}
+[data-theme="glass"] .fab{border-radius:24px;margin-top:-30px;
+  background:linear-gradient(150deg,rgba(255,178,63,.95),rgba(255,61,139,.85));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -6px 14px rgba(120,0,60,.25),0 14px 30px rgba(255,61,139,.5)}
+[data-theme="glass"] main{padding-bottom:calc(120px + var(--sab))}
+[data-theme="glass"] .toast{bottom:calc(104px + var(--sab))}
+
+/* ---------- Шторка, тост, переключатель даты, полоса сверху ---------- */
+[data-theme="glass"] .sheet{
+  background:linear-gradient(170deg,rgba(60,48,120,.55),rgba(25,20,60,.62));
+  -webkit-backdrop-filter:blur(30px) saturate(170%);backdrop-filter:blur(30px) saturate(170%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 -12px 40px rgba(0,0,0,.4)}
+[data-theme="glass"] .search{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+[data-theme="glass"] .scrim{background:rgba(8,6,25,.35)}
+[data-theme="glass"] .grab{background:rgba(255,255,255,.35)}
+[data-theme="glass"] .toast{background:rgba(40,32,90,.55);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border-radius:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),var(--shadow)}
+[data-theme="glass"] .datenav .dn{background:rgba(255,255,255,.14);border:0;
+  -webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);
+  backdrop-filter:url(#lens) blur(12px) saturate(180%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(0,0,0,.25)}
+[data-theme="glass"] .sbar{background:rgba(18,15,43,.35);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+[data-theme="glass"] .sbar.on{opacity:1}
+[data-theme="glass"] .badge{background:rgba(212,255,74,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+
+/* Шапки: фото растворяется в фоне снизу */
+
+/* Первый запуск */
+[data-theme="glass"] .onb{background:radial-gradient(90% 60% at 15% 0%,rgba(123,92,255,.55),rgba(123,92,255,0) 70%),radial-gradient(80% 60% at 100% 100%,rgba(255,61,139,.45),rgba(255,61,139,0) 70%),#151131}
+[data-theme="glass"] .onb-hero{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),var(--shadow)}
+[data-theme="glass"] .dots i{background:rgba(255,255,255,.15)}
+
+@media (prefers-reduced-motion:reduce){[data-theme="glass"] .aurora i{animation:none}}
+
+/* Переход между вкладками: экран целиком не проявляем (пока идёт такая анимация, Chrome не размывает
+   фон под стеклом, и размытие «щёлкает» в конце). Плавно въезжают сами карточки — уже матовыми. */
+[data-theme="glass"] .screen.enter{animation:none}
+
+/* Строка поиска в шторке: подложка, чтобы результаты не просвечивали сквозь неё при прокрутке */
+[data-theme="glass"] .search{background:linear-gradient(180deg,rgba(40,32,85,.96) 70%,rgba(40,32,85,0))}
+[data-theme="glass"] .qa-t{background:linear-gradient(140deg,rgba(34,195,181,.85),rgba(46,139,255,.55))}
+[data-theme="glass"] .gcard{background:rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.07)}
+[data-theme="glass"] .sbtn,[data-theme="glass"] .srow .si{background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+[data-theme="glass"] .streak-pill.off{background:rgba(255,255,255,.14)}
+[data-theme="glass"] .ptabs{background:rgba(40,32,85,.55);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),var(--shadow-s)}
+[data-theme="glass"] .heat2 .hc,[data-theme="glass"] .mcal b,[data-theme="glass"] .wk7 i,[data-theme="glass"] .counts span,[data-theme="glass"] .goalbar{background:rgba(255,255,255,.09)}
+[data-theme="glass"] .photo::after{display:none}
+[data-theme="glass"] .btip{background:rgba(40,32,85,.85);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),var(--shadow)}
+[data-theme="glass"] .fchips button{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.16)}
+[data-theme="glass"] .fchips button.on{background:rgba(255,61,139,.18);border-color:rgba(255,120,170,.75);color:#fff}
+[data-theme="glass"] .lib-top .search.ls{background:none}
+[data-theme="glass"] .res .th.lt{background:rgba(255,255,255,.1)}
+/* значок лупы в поиске: фон стеклянного поля не должен его затирать */
+[data-theme="glass"] .search .in{background-color:rgba(255,255,255,.09);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-opacity='.7' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:14px center;background-size:20px}
