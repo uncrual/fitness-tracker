@@ -1,8 +1,11 @@
-﻿# Собирает APK и выкладывает его на GitHub как новую версию (раздел Releases).
-# Запуск (из папки проекта):  npm run release
-# Только выложить уже собранный MoyPlan.apk, без сборки:  npm run release -- -SkipBuild
-# Свой текст к версии:  npm run release -- -Notes "Что нового"
-param([switch]$SkipBuild, [string]$Notes = '')
+﻿# Выпускает новую версию: поднимает номер (1.2.3), собирает APK, коммитит номер и выкладывает релиз на GitHub.
+# Запуск (из папки проекта):
+#   npm run release                      — исправления:      1.2.3 → 1.2.4
+#   npm run release -- -Bump minor       — новые функции:    1.2.3 → 1.3.0
+#   npm run release -- -Bump major       — большие перемены: 1.2.3 → 2.0.0
+#   npm run release -- -Notes "Что нового"
+#   npm run release -- -SkipBuild        — заново выложить уже собранный APK текущей версии
+param([ValidateSet('patch', 'minor', 'major', 'none')][string]$Bump = 'patch', [switch]$SkipBuild, [string]$Notes = '')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
@@ -11,17 +14,36 @@ $gh = (Get-Command gh -ErrorAction SilentlyContinue).Source
 if (-not $gh) { $gh = 'C:\Program Files\GitHub CLI\gh.exe' }
 if (-not (Test-Path $gh)) { throw 'Не найден GitHub CLI (gh). Установи его и выполни gh auth login.' }
 
-if (-not $SkipBuild) {
-  & "$PSScriptRoot\build-apk.ps1"
-  if ($LASTEXITCODE -ne 0) { throw 'Сборка не удалась' }
-}
+# В релиз должен попасть именно закоммиченный код
+if (git status --porcelain) { throw 'Есть незакоммиченные изменения. Сначала закоммить их, потом выпускай версию.' }
+if ($SkipBuild) { $Bump = 'none' }
 
-$meta = Get-Content 'android\app\build\outputs\apk\release\output-metadata.json' -Raw | ConvertFrom-Json
-$ver = $meta.elements[0].versionName
-if (-not $ver) { throw 'Не удалось узнать номер версии из output-metadata.json' }
+function Get-Ver { (Get-Content 'package.json' -Raw | ConvertFrom-Json).version }
+$old = Get-Ver
+if ($Bump -ne 'none') {
+  npm version $Bump --no-git-tag-version | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw 'Не удалось поднять номер версии' }
+}
+$ver = Get-Ver
 $tag = "v$ver"
+Write-Host "Версия: $old -> $ver"
+
+if (-not $SkipBuild) {
+  try { & "$PSScriptRoot\build-apk.ps1"; if ($LASTEXITCODE -ne 0) { throw 'код ' + $LASTEXITCODE } }
+  catch {
+    git checkout -- package.json package-lock.json   # сборка не удалась — номер версии возвращаем как был
+    throw "Сборка не удалась: $_"
+  }
+}
+$meta = Get-Content 'android\app\build\outputs\apk\release\output-metadata.json' -Raw | ConvertFrom-Json
+if ($meta.elements[0].versionName -ne $ver) { throw "В собранном APK версия $($meta.elements[0].versionName), а ожидается $ver. Пересобери без -SkipBuild." }
 if (-not (Test-Path 'MoyPlan.apk')) { throw 'Нет файла MoyPlan.apk' }
 
+if ($Bump -ne 'none') {
+  git add package.json package-lock.json
+  git commit --quiet -m "Версия $ver"
+  if ($LASTEXITCODE -ne 0) { throw 'Не удалось закоммитить номер версии' }
+}
 # Версия должна указывать на код, который уже лежит на GitHub
 git push --quiet
 if ($LASTEXITCODE -ne 0) { throw 'git push не удался' }
@@ -36,7 +58,7 @@ if ($exists) {
   Write-Host "Версия $tag уже есть, обновляю в ней APK..."
   & $gh release upload $tag 'MoyPlan.apk' --clobber
 } else {
-  if (-not $Notes) { $Notes = "Сборка от $(Get-Date -Format 'dd.MM.yyyy HH:mm'). Скачай MoyPlan.apk на телефон и установи поверх старой версии — данные сохранятся." }
+  if (-not $Notes) { $Notes = "Скачай MoyPlan.apk на телефон и установи поверх старой версии — данные сохранятся." }
   & $gh release create $tag 'MoyPlan.apk' --title "Мой план $ver" --notes $Notes
 }
 if ($LASTEXITCODE -ne 0) { throw 'Не удалось выложить версию на GitHub' }

@@ -7,10 +7,10 @@ android {
         applicationId "app.moyplan.tracker"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        // Номер версии = дата и час сборки, поэтому каждая новая сборка ставится поверх старой
+        // Скрытый номер сборки для Android = дата и час: он только растёт, поэтому каждая сборка ставится поверх старой
         versionCode Integer.parseInt(new java.text.SimpleDateFormat('yyMMddHH').format(new Date()))
-        // Видимый номер — дата и время сборки (ГГ.ММ.ДД.ЧЧММ), чтобы у каждого релиза был свой
-        versionName new java.text.SimpleDateFormat('yy.MM.dd.HHmm').format(new Date())
+        // Видимый номер версии (1.2.3) — из package.json; меняется командой npm run release
+        versionName new groovy.json.JsonSlurper().parse(rootProject.file('../package.json')).version
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

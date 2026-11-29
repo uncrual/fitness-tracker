@@ -560,3 +560,15 @@ body.typing .tabbar{transform:translateY(140%);opacity:0;pointer-events:none}
 .msec .dish-save{margin-left:0}
 .srow > .sl{flex:1 1 0;min-width:0}
 .sum-row .label{white-space:nowrap}
+
+/* ===== Новая версия приложения ===== */
+.upd-card{border:1.5px solid rgba(255,79,94,.45)}
+.upd-row{display:flex;align-items:center;gap:12px}
+.upd-ic{flex:none;width:44px;height:44px;border-radius:14px;background:var(--grad);display:grid;place-items:center;font-size:22px}
+.upd-row .t{flex:1;min-width:0}
+.upd-row .t b{display:block;font:700 17px var(--fd)}
+.upd-row .t small{color:var(--mut);font-weight:600;font-size:13px}
+.upd-card .btns{margin-top:12px}
+.whatsnew p{margin:0 0 8px}
+.whatsnew ul.nice{margin-bottom:12px}
+.upd-about .btns{margin-top:10px}

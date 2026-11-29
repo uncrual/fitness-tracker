@@ -187,6 +187,7 @@ function normalize(p) {
     s.cfg.goalOv = ov;
     if ([0, 1, 2, 3].indexOf(+p.cfg.pTab) >= 0) s.cfg.pTab = +p.cfg.pTab;
     if (validTime(p.cfg.streakTime)) s.cfg.streakTime = p.cfg.streakTime;
+    if (typeof p.cfg.updSkip === 'string') s.cfg.updSkip = p.cfg.updSkip.slice(0, 20); // «напомнить позже» для этой версии
   } else {
     const ov = {}; GOAL_KEYS.forEach((k) => { ov[k] = s.goals[k]; }); s.cfg.goalOv = ov;
   }
@@ -443,6 +444,7 @@ function renderToday() {
   $('qFs').textContent = nf ? nf + ' ' + plural(nf, 'запись', 'записи', 'записей') + ' · ' + fmtN(t.k) + ' ккал' : 'Добавить';
 
   renderStreakPill();
+  renderUpdate();
   renderSteps();
   renderWater();
   renderHabits();
@@ -1972,9 +1974,11 @@ function viewData() {
 }
 function viewAbout() {
   return {
+    kind: 'about',
     render() {
       return h('div', null, sheetHead('О приложении'),
         h('div', { class: 'about-logo' }, h('img', { src: 'img/icon.png', alt: '' }), h('div', null, h('b', { text: 'Мой план' }), h('small', { text: $('ver').textContent }))),
+        updateBlock(),
         h('p', { class: 'mut', style: 'font-size:14px', text: 'Личный трекер питания, веса и привычек. Без рекламы, без аккаунтов: все данные лежат только в этом телефоне.' }),
         h('div', { class: 'sec-t', text: 'Источники' }),
         h('ul', { class: 'credits nice' }, CREDITS.map((c) => h('li', null, c[0] + ': ', h('a', { href: c[2], onclick: (e) => { e.preventDefault(); openExternal(c[2]); } }, c[1])))),
@@ -2960,6 +2964,78 @@ async function scheduleStreakRem() {
   } catch (e) {}
 }
 
+/* =================== Обновления приложения ===================
+   При каждом запуске (и при возвращении в приложение — не чаще раза в 10 минут, у GitHub лимит запросов)
+   спрашиваем у GitHub последний релиз. Если он новее установленного — плашка на главной: «Скачать» и «Что нового». */
+const REPO = 'uncrual/fitness-tracker';
+let appVer = '', upd = null, updAt = 0, updBusy = false;
+const isVer = (v) => /^\d+\.\d+\.\d+$/.test(v);
+function verCmp(a, b) { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; }
+function ghFetch(url) {
+  const req = fetch(url, NATIVE ? { headers: { 'User-Agent': 'MoyPlan', Accept: 'application/vnd.github+json' } } : undefined)
+    .then((r) => (typeof r.json === 'function' ? r.json() : r));
+  return Promise.race([req, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 12000))]);
+}
+async function checkUpdate(manual) {
+  if (!isVer(appVer)) { if (manual) toast(P.App ? 'Не удалось узнать версию приложения' : 'Проверка обновлений работает в приложении на телефоне'); return; }
+  if (updBusy || (!manual && Date.now() - updAt < 10 * 60000)) return;
+  updBusy = true;
+  try {
+    const j = await ghFetch('https://api.github.com/repos/' + REPO + '/releases/latest');
+    const v = String((j && j.tag_name) || '').replace(/^v/, '');
+    if (!j || !j.tag_name) throw new Error('нет ответа');
+    updAt = Date.now();
+    // старые релизы с номерами-датами (до версий 1.x.x) не считаются
+    const apk = (j.assets || []).find((a) => /\.apk$/i.test(a.name));
+    upd = isVer(v) && verCmp(v, appVer) > 0 ? { version: v, notes: String(j.body || ''), url: j.html_url, apk: apk ? apk.browser_download_url : j.html_url } : null;
+    if (manual) toast(upd ? 'Вышла версия ' + v : 'У тебя последняя версия — ' + appVer);
+  } catch (e) {
+    if (manual) toast('Не получилось проверить обновления. Есть интернет?');
+  } finally { updBusy = false; }
+  renderUpdate();
+  const t = Sheet.top(); if (t && t.kind === 'about') Sheet.show();
+}
+function downloadUpdate() {
+  if (!upd) return;
+  buzz('m'); openExternal(upd.apk);
+  toast('Скачиваю в браузере. Когда загрузится — открой файл и нажми «Установить». Данные сохранятся.');
+}
+function renderUpdate() {
+  const c = $('updCard'); if (!c) return;
+  const show = !!upd && S.cfg.updSkip !== upd.version;
+  c.classList.toggle('hide', !show);
+  c.innerHTML = '';
+  if (!show) return;
+  append(c, [
+    h('div', { class: 'upd-row' }, h('span', { class: 'upd-ic', text: '🎉' }),
+      h('div', { class: 't' }, h('b', { text: 'Вышла версия ' + upd.version }), h('small', { text: 'У тебя ' + appVer + ' · данные сохранятся' })),
+      h('button', { class: 'icon-btn', 'aria-label': 'Напомнить позже', onclick: () => {
+        S.cfg.updSkip = upd.version; save(); renderUpdate(); buzz('l');
+        toast('Хорошо. Скачать эту версию можно в «Профиль → О приложении».');
+      } }, icon(IC.x))),
+    h('div', { class: 'btns' },
+      h('button', { class: 'btn', onclick: downloadUpdate }, 'Скачать'),
+      h('button', { class: 'btn sec', onclick: () => Sheet.open(viewWhatsNew()) }, 'Что нового'))
+  ]);
+}
+function viewWhatsNew() {
+  return {
+    render: () => h('div', null, sheetHead('Версия ' + upd.version),
+      h('div', { class: 'whatsnew' }, noteBody(upd.notes.replace(/\r/g, '').replace(/\*\*/g, '')) ),
+      h('button', { class: 'btn full', onclick: () => { downloadUpdate(); Sheet.close(); } }, 'Скачать и установить'),
+      h('p', { class: 'mut', style: 'font-size:13px;margin:10px 2px 0', text: 'Файл скачается в браузере. Открой его и нажми «Установить» — приложение обновится поверх, данные сохранятся.' }))
+  };
+}
+// Блок в «О приложении»: версия, проверка и скачивание
+function updateBlock() {
+  return h('div', { class: 'upd-about' },
+    h('div', { class: 'sec-t', text: 'Обновления' }),
+    upd ? h('div', { class: 'msg', style: 'margin-top:4px' }, 'Вышла версия ' + upd.version + '.',
+      h('div', { class: 'btns' }, h('button', { class: 'btn', onclick: downloadUpdate }, 'Скачать'), h('button', { class: 'btn sec', onclick: () => Sheet.push(viewWhatsNew()) }, 'Что нового')))
+      : h('p', { class: 'mut', style: 'font-size:14px;margin:4px 0 0', text: appVer ? 'Установлена версия ' + appVer + '. Приложение само проверяет обновления при каждом запуске.' : 'Проверка обновлений работает в приложении на телефоне.' }),
+    upd ? null : h('button', { class: 'btn sec full', onclick: () => checkUpdate(true) }, updBusy ? 'Проверяю…' : 'Проверить обновления'));
+}
+
 // Перерисовываем только видимую вкладку; остальные помечаем и обновим при переходе на них
 const TAB_RENDER = [() => renderToday(), () => renderFood(), () => { renderWeight(); renderStats(); }, () => renderProfile()];
 const tabDirty = [false, false, false, false];
@@ -3008,7 +3084,7 @@ function bind() {
   const dayCheck = () => { if (tk() !== lastDay && !Sheet.isOpen()) { if (D === lastDay) D = tk(); lastDay = tk(); actTodayKnown = activeDay(tk()); renderAll(); scheduleStreakRem(); } };
   setInterval(dayCheck, 60000);
   document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); else if (!P.App) onResume(); });
-  onResume = () => { dayCheck(); renderAll(); hcSync(false); scheduleStreakRem(); };
+  onResume = () => { dayCheck(); renderAll(); hcSync(false); scheduleStreakRem(); checkUpdate(false); };
   window.addEventListener('resize', () => { if (cur === 2) { renderChart(); renderStats(); } });
 }
 // Смахнуть шторку вниз. Направление решается по первому движению пальца:
@@ -3051,7 +3127,7 @@ function bindNative() {
     });
     P.App.addListener('resume', () => { onResume(); });
     P.App.addListener('pause', () => { flushSave(); });
-    P.App.getInfo().then((i) => { $('ver').textContent = 'Мой план ' + i.version; }).catch(() => {});
+    P.App.getInfo().then((i) => { $('ver').textContent = 'Мой план ' + i.version; appVer = String(i.version || ''); checkUpdate(false); }).catch(() => {});
   }
   if (P.LocalNotifications) P.LocalNotifications.addListener('localNotificationActionPerformed', (a) => {
     const ex = a && a.notification && a.notification.extra;

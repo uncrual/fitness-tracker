@@ -4,8 +4,16 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
-$env:JAVA_HOME = 'C:\Users\ordinary\Android\jdk-21'
-$env:ANDROID_HOME = 'C:\Users\ordinary\Android\Sdk'
+# JDK 21 и Android SDK: сначала папка Android в домашнем каталоге, иначе переменные JAVA_HOME / ANDROID_HOME
+$jdk = Join-Path $HOME 'Android\jdk-21'
+if (Test-Path $jdk) { $env:JAVA_HOME = $jdk }
+elseif (-not $env:JAVA_HOME) { throw "Не найден JDK 21: положи его в $jdk или задай переменную JAVA_HOME" }
+$sdk = Join-Path $HOME 'Android\Sdk'
+if (Test-Path $sdk) { $env:ANDROID_HOME = $sdk }
+elseif (-not $env:ANDROID_HOME) {
+  $sdk2 = Join-Path $env:LOCALAPPDATA 'Android\Sdk'   # путь Android Studio по умолчанию
+  if (Test-Path $sdk2) { $env:ANDROID_HOME = $sdk2 } else { throw "Не найден Android SDK: задай переменную ANDROID_HOME" }
+}
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 Write-Host '1/3  Копирую www в Android-проект...'
