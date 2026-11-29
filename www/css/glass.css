@@ -186,3 +186,6 @@
 [data-theme="glass"] .msec-ic{background:rgba(255,255,255,.1)}
 [data-theme="glass"] .ltabs{border-color:rgba(255,255,255,.14)}
 [data-theme="glass"] .goal-btn{background:linear-gradient(150deg,rgba(255,178,63,.95),rgba(255,61,139,.85));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 10px 26px rgba(255,61,139,.35)}
+[data-theme="glass"] .gd,[data-theme="glass"] .meal-chg{background:rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.07)}
+[data-theme="glass"] .mpick button{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.16)}
+[data-theme="glass"] .mpick button.on{background:rgba(255,61,139,.2);border-color:rgba(255,120,170,.8)}

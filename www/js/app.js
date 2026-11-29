@@ -8,7 +8,9 @@ const Cap = window.Capacitor, P = (Cap && Cap.Plugins) || {};
 const NATIVE = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
 const reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-const MEALS = [{ id: 'b', t: 'Завтрак', s: 'Завтрак', e: '🌅' }, { id: 'l', t: 'Обед', s: 'Обед', e: '☀️' }, { id: 'd', t: 'Ужин', s: 'Ужин', e: '🌙' }, { id: 's', t: 'Перекусы', s: 'Перекус', e: '🍎' }];
+const MEALS = [{ id: 'b', t: 'Завтрак', s: 'Завтрак', a: 'завтрак', e: '🌅' }, { id: 'l', t: 'Обед', s: 'Обед', a: 'обед', e: '☀️' }, { id: 'd', t: 'Ужин', s: 'Ужин', a: 'ужин', e: '🌙' }, { id: 's', t: 'Перекусы', s: 'Перекус', a: 'перекус', e: '🍎' }];
+// «Добавить в ужин»
+const mealTo = (id) => { const m = MEALS.find((x) => x.id === id); return m ? m.a : 'дневник'; };
 const MEAL_T = { b: 'Завтрак', l: 'Обед', d: 'Ужин', s: 'Перекусы', o: 'Другое' };
 const WD = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
 const WDS = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
@@ -445,11 +447,32 @@ function renderToday() {
 
   renderStreakPill();
   renderUpdate();
+  renderGoalsDay();
   renderSteps();
   renderWater();
   renderHabits();
   renderTodayNotes();
   renderPinned();
+}
+
+/* «Цели дня»: цифры, которые считаются сами (в отличие от привычек — их отмечаешь ты).
+   Калории засчитываются, когда попадают в коридор нормы. Нажатие ведёт туда, где это меняется. */
+function renderGoalsDay() {
+  const c = $('goalsDay'); if (!c) return;
+  const g = S.goals, t = totals(D), st = steps(D), w = day(D).w || 0, items = [];
+  items.push({ e: '🔥', n: 'Калории', v: fmtN(t.k), of: fmtN(g.kMin) + '–' + fmtN(g.kMax), p: t.k / (g.kcal || 1), done: t.k >= g.kMin && t.k <= g.kMax, over: !!g.kMax && t.k > g.kMax, go: () => go(1) });
+  items.push({ e: '🥩', n: 'Белок', v: Math.round(t.p) + ' г', of: 'от ' + g.pMin, p: t.p / (g.pMin || 1), done: t.p >= g.pMin, go: () => go(1) });
+  if (g.stMin) items.push({ e: '👟', n: 'Шаги', v: fmtN(st), of: fmtN(g.stMin), p: st / g.stMin, done: st >= g.stMin, go: () => Sheet.open(viewSteps()) });
+  if (g.water) items.push({ e: '💧', n: 'Вода', v: fmtG(w / 1000) + ' л', of: fmtG(g.water / 1000) + ' л', p: w / g.water, done: w >= g.water, go: () => $('waterCard').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' }) });
+  const done = items.filter((x) => x.done).length;
+  c.innerHTML = '';
+  append(c, [
+    h('div', { class: 'card-head' }, h('h2', { text: 'Цели дня' }), h('span', { class: 'pill' + (done === items.length ? ' all' : ''), text: done + ' из ' + items.length })),
+    h('div', { class: 'gday' }, items.map((x) => h('button', { class: 'gd' + (x.done ? ' done' : '') + (x.over ? ' over' : ''), onclick: () => { buzz('l'); x.go(); } },
+      h('span', { class: 'gd-top' }, h('span', { class: 'gd-e', text: x.e }), h('b', { text: x.n }), h('i', { class: 'gd-ok', text: x.done ? '✓' : x.over ? '!' : '' })),
+      h('span', { class: 'gd-v' }, x.v, h('small', { text: ' / ' + x.of })),
+      h('span', { class: 'gd-bar' }, h('i', { style: 'width:' + clamp(x.p) * 100 + '%' })))))
+  ]);
 }
 
 /* Заметки на главной: заметка дня (сохраняется сама) + список своих заметок */
@@ -1039,8 +1062,14 @@ function sheetHead(title, right) {
 function field(label, input, cls) { return h('div', { class: cls || '' }, h('label', { class: 'lbl', text: label }), input); }
 function numIn(val, ph, mode) { return h('input', { class: 'in', type: 'text', inputmode: mode || 'decimal', value: val == null ? '' : String(val), placeholder: ph || '', autocomplete: 'off' }); }
 function txtIn(val, ph) { return h('input', { class: 'in', type: 'text', value: val || '', placeholder: ph || '', autocomplete: 'off' }); }
+// Выбор приёма пищи: четыре плитки со значком — сразу видно, куда попадёт еда
 function mealSel(state, onChange) {
-  return seg(MEALS.map((m) => ({ v: m.id, t: m.s })), state.meal, (v) => { state.meal = v; if (onChange) onChange(); }, 'seg4 mseg');
+  const box = h('div', { class: 'mpick' });
+  MEALS.forEach((m) => box.appendChild(h('button', {
+    class: state.meal === m.id ? 'on' : '', 'aria-label': m.t,
+    onclick: (ev) => { state.meal = m.id; [].forEach.call(box.children, (b) => b.classList.toggle('on', b === ev.currentTarget)); buzz('l'); if (onChange) onChange(); }
+  }, h('span', { class: 'e', text: m.e }), h('span', { text: m.s }))));
+  return box;
 }
 function opts(list, cur, onPick) {
   const box = h('div', { class: 'opts' });
@@ -1194,10 +1223,15 @@ function viewAdd(meal, o) {
       });
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); if (st.q.trim()) goOnline(); } });
       resBox = h('div');
-      const title = pick ? 'Продукт для блюда' : st.bind ? 'Привязать штрихкод' : D === tk() ? 'Добавить еду' : 'Добавить еду · ' + fmtLong(D);
-      const node = h('div', null, sheetHead(title),
+      const titleText = () => pick ? 'Продукт для блюда' : st.bind ? 'Привязать штрихкод' : 'Добавить в ' + mealTo(st.meal);
+      const picker = pick ? null : h('div', { class: 'meal-drop hide' });
+      const chg = pick ? null : h('button', { class: 'meal-chg', onclick: () => { const open = picker.classList.toggle('hide'); chg.textContent = open ? 'Сменить ▾' : 'Готово ▴'; buzz('l'); } }, 'Сменить ▾');
+      const head = sheetHead(titleText(), chg);
+      if (picker) picker.appendChild(mealSel(st, () => { head.querySelector('h3').textContent = titleText(); picker.classList.add('hide'); chg.textContent = 'Сменить ▾'; }));
+      const node = h('div', null, head,
+        pick ? null : h('div', { class: 'sh-sub', text: (D === tk() ? 'Сегодня' : dateTitle(D) + ', ' + fmtLong(D)) + ' · выбери продукт, количество уточнишь потом' }),
+        picker,
         st.bind ? h('div', { class: 'msg', style: 'margin:0 0 12px', text: 'Найди этот продукт по названию и выбери его — штрихкод ' + st.bind + ' запомнится, и в следующий раз скан сработает сразу.' }) : null,
-        pick ? null : mealSel(st),
         h('div', { class: 'search' }, inp),
         resBox);
       renderRes();
@@ -1216,9 +1250,11 @@ function viewPortion(p, o) {
   const ref = refOf(p), pick = o.pick || null;
   const dq = o.mode ? { mode: o.mode, q: o.q } : defaultQty(ref);
   const st = { meal: (o.entry && o.entry.meal !== 'o' ? o.entry.meal : o.meal) || mealByTime(), mode: dq.mode, q: dq.q };
-  let totBox, qIn;
+  let totBox, qIn, addBtn = null;
+  const btnText = () => 'Добавить в ' + mealTo(st.meal) + ' · ' + fmtN(calc(ref, st.mode, st.q || 0).k) + ' ккал';
   function upd() {
     const v = calc(ref, st.mode, st.q || 0);
+    if (addBtn && !o.entry) addBtn.textContent = btnText();
     totBox.innerHTML = '';
     append(totBox, [
       h('div', null, h('b', { text: fmtN(v.k) }), h('span', { text: 'ккал' })),
@@ -1252,8 +1288,8 @@ function viewPortion(p, o) {
           h('button', { 'data-m': 'g', text: 'г', onclick: () => setQ('g', Math.round(grams(ref, st.mode, st.q || 1))) }),
           h('button', { 'data-m': 'x', text: ref.u, onclick: () => setQ('x', st.mode === 'x' ? st.q : r1((st.q || 0) / ref.ug) || 1) }));
       }
-      render2(); upd();
       const isEdit = !!o.entry;
+      render2(); upd();
       const needQ = () => { if (st.q > 0) return true; toast('Укажи количество'); qIn.focus(); return false; };
       return h('div', null,
         sheetHead(isEdit ? 'Изменить' : pick ? (o.pickLabel ? 'Порция в блюде' : 'В блюдо') : o.lib ? 'Продукт' : 'Порция',
@@ -1265,10 +1301,10 @@ function viewPortion(p, o) {
         h('label', { class: 'lbl', text: ref.per === 100 ? (st.mode === 'g' ? 'Сколько граммов' : 'Сколько') : 'Сколько порций' }),
         h('div', { class: 'qty' }, qIn, sw || (ref.per === 100 ? h('div', { class: 'unit-sw' }, h('button', { class: 'on', text: 'г' })) : null)),
         chips,
-        pick ? null : h('label', { class: 'lbl', style: 'margin-top:16px', text: 'Приём пищи' }),
-        pick ? null : mealSel(st),
+        pick ? null : h('label', { class: 'lbl', style: 'margin-top:16px', text: isEdit ? 'Приём пищи' : 'Куда добавить' }),
+        pick ? null : mealSel(st, () => { if (addBtn && !isEdit) addBtn.textContent = btnText(); }),
         pick ? h('button', { class: 'btn full', onclick: () => { if (needQ()) pick({ n: p.n, ref: ref, mode: st.mode, q: st.q }); } }, o.pickLabel || 'Добавить в блюдо')
-        : h('button', { class: 'btn full', onclick: () => {
+        : (addBtn = h('button', { class: 'btn full', onclick: () => {
           if (!needQ()) return;
           const vv = calc(ref, st.mode, st.q);
           if (vv.k > 3000 && !window.confirm('Получилось ' + fmtN(vv.k) + ' ккал за один раз. Всё верно?')) return;
@@ -1281,7 +1317,7 @@ function viewPortion(p, o) {
             addEntry(p.n, ref, st.mode, st.q, st.meal);
           }
           Sheet.close();
-        } }, isEdit ? 'Сохранить' : 'Добавить в дневник'),
+        } }, isEdit ? 'Сохранить' : btnText())),
         o.fav && !isEdit && !pick ? h('button', { class: 'btn sec full', onclick: () => {
           if (!needQ()) return;
           Object.assign(o.fav, { mode: st.mode, q: st.q }); save(); renderAll(); buzz('m');
@@ -1309,10 +1345,7 @@ function viewQuick(meal) {
       const n = txtIn('', 'Что съел'), k = numIn('', 'ккал', 'numeric'), p = numIn('', 'белки, г'), f = numIn('', 'жиры, г'), c = numIn('', 'углеводы, г');
       const keep = { on: true };
       const sw = h('button', { class: 'sw on', 'aria-label': 'Запомнить', onclick: () => { keep.on = !keep.on; sw.classList.toggle('on', keep.on); } });
-      return h('div', null, sheetHead('Только калории'), mealSel(st),
-        h('div', { class: 'form' }, field('Название', n, 'full'), field('Калории', k), field('Белки, г', p), field('Жиры, г', f), field('Углеводы, г', c)),
-        h('div', { class: 'chk-line' }, h('span', { style: 'font-weight:600', text: 'Запомнить в «Мои продукты»' }), sw),
-        h('button', { class: 'btn full', onclick: () => {
+      const goBtn = h('button', { class: 'btn full', onclick: () => {
           const name = n.value.trim(); if (!name) { toast('Напиши, что съел'); n.focus(); return; }
           const kc = k.value.trim() === '' ? 0 : Math.round(num(k.value));
           if (!isFinite(kc) || kc < 0 || kc > 5000) { toast('Калории: число от 0 до 5000'); k.focus(); return; }
@@ -1320,7 +1353,13 @@ function viewQuick(meal) {
           if (keep.on) rememberProduct(Object.assign({ n: name, src: 'my' }, ref));
           addEntry(name, ref, 'x', 1, st.meal);
           Sheet.close();
-        } }, 'Добавить'));
+        } }, 'Добавить в ' + mealTo(st.meal));
+      return h('div', null, sheetHead('Только калории'),
+        h('div', { class: 'form' }, field('Название', n, 'full'), field('Калории', k), field('Белки, г', p), field('Жиры, г', f), field('Углеводы, г', c)),
+        h('div', { class: 'chk-line' }, h('span', { style: 'font-weight:600', text: 'Запомнить в «Мои продукты»' }), sw),
+        h('label', { class: 'lbl', style: 'margin-top:8px', text: 'Куда добавить' }),
+        mealSel(st, () => { goBtn.textContent = 'Добавить в ' + mealTo(st.meal); }),
+        goBtn);
     }
   };
 }
@@ -2550,18 +2589,10 @@ function barChart(days, vals, o) {
   return wrap;
 }
 
-// «Жидкость» в клетке календаря привычек: заливка снизу, еле заметная волна и редкие пузырьки.
-// Спокойно и ненавязчиво: 1–2 мелких полупрозрачных пузырька, медленно, со случайными паузами.
+// «Жидкость» в клетке календаря привычек: заливка снизу и медленная волна по поверхности
 function liquid(r, seed) {
-  const el = h('i', { class: 'fill', style: '--h:' + Math.round(r * 100) + '%' });
+  const el = h('i', { class: 'fill', style: '--h:' + Math.round(r * 100) + '%;--wd:' + (5 + (seed % 4)) + 's' });
   el.appendChild(h('i', { class: 'wave' }));
-  const rnd = (n) => { const x = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
-  // Пузырьки поднимаются со дна до поверхности и лопаются там — не вылетают за жидкость
-  const count = r >= 0.99 ? 4 : r >= 0.5 ? 3 : 2;
-  for (let j = 0; j < count; j++) {
-    const sz = 3.5 + rnd(j + 3) * 3.5;
-    el.appendChild(h('i', { class: 'bub', style: '--x:' + Math.round(12 + rnd(j) * 70) + '%;--s:' + sz.toFixed(1) + 'px;--d:' + (1.4 + rnd(j + 7) * 1.6).toFixed(2) + 's;--dl:' + (rnd(j + 11) * 2.4).toFixed(2) + 's;--rise:calc(var(--cell, 44px) * ' + r.toFixed(2) + ' - ' + (sz + 3).toFixed(1) + 'px)' }));
-  }
   return el;
 }
 function showPTab(i) {
@@ -2662,8 +2693,6 @@ function renderStats() {
     if (!fut) cell.onclick = () => { buzz('l'); setDate(k); go(0); };
     grid.appendChild(cell);
   }
-  // размер клетки — чтобы пузырьки знали высоту жидкости
-  grid.style.setProperty('--cell', Math.max(30, Math.round((wrapW() - 8) / 7)) + 'px');
   append(hc, [grid,
     h('div', { class: 'heat-leg' }, h('i', { class: 'h0' }), 'ничего', h('i', { class: 'h1' }), 'часть', h('i', { class: 'h2' }), 'все привычки'),
     h('div', { class: 'kv', style: 'margin-top:12px' },
@@ -2830,7 +2859,7 @@ function viewDish(d, meal, manage, isNew) {
         manage && st.items.length > 1 ? h('p', { class: 'mut', style: 'font-size:12.5px;margin:6px 2px 0', text: 'Нажми на продукт, чтобы изменить его порцию.' }) : null,
         manage ? h('button', { class: 'btn full', onclick: saveDish }, isNew ? 'Создать блюдо' : 'Сохранить изменения') : null,
         !isNew ? h('div', { class: 'dish-add' },
-          h('label', { class: 'lbl', text: 'Добавить в дневник' }), mealSel(st),
+          h('label', { class: 'lbl', text: 'Добавить в дневник — куда' }), mealSel(st),
           h('button', { class: manage ? 'btn sec full' : 'btn full', onclick: () => { addDish({ n: st.name.trim() || d.n, items: st.items }, st.meal); Sheet.close(); } }, 'Добавить в дневник · ' + fmtN(kc) + ' ккал')) : null,
         !isNew ? h('button', { class: 'btn danger-btn full', onclick: () => {
           if (!window.confirm('Удалить блюдо «' + d.n + '»? Записи в дневнике останутся.')) return;

@@ -428,13 +428,8 @@ body.typing .tabbar{transform:translateY(140%);opacity:0;pointer-events:none}
 /* поверхность — еле заметная волна */
 .heat2 .hc .fill .wave{position:absolute;left:0;top:-2px;width:200%;height:2px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 2' preserveAspectRatio='none'%3E%3Cpath d='M0 1 Q10 0 20 1 T40 1 V2 H0Z' fill='%23C3F136'/%3E%3C/svg%3E") 0 0/40px 2px repeat-x;animation:waveX 8s linear infinite}
 @keyframes waveX{to{transform:translateX(-50%)}}
-/* пузырьки: мелкие, полупрозрачные, медленные */
-.heat2 .hc .fill .bub{position:absolute;bottom:2px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;
-  background:rgba(255,255,255,.35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45);opacity:0;
-  animation:bubble var(--d) ease-in infinite;animation-delay:var(--dl)}
-@keyframes bubble{0%{transform:translate3d(0,0,0) scale(.6);opacity:0}20%{opacity:.7}70%{transform:translate3d(1px,calc(var(--rise) * -.7),0) scale(.9)}100%{transform:translate3d(-1px,calc(var(--rise) * -1),0) scale(1);opacity:0}}
 .heat2 .hc{overflow:hidden}
-@media (prefers-reduced-motion:reduce){.heat2 .hc .fill .wave,.heat2 .hc .fill .bub{animation:none;display:none}}
+@media (prefers-reduced-motion:reduce){.heat2 .hc .fill .wave{animation:none}}
 
 /* ===== Экран «Еда»: вкладки «Дневник / Продукты» ===== */
 .ptabs.ftabs{grid-template-columns:1fr 1fr}
@@ -524,12 +519,6 @@ body.typing .tabbar{transform:translateY(140%);opacity:0;pointer-events:none}
 .bars .bandt{font:800 10px var(--fb);fill:var(--lime);opacity:.75}
 .legend i.band{background:rgba(201,245,59,.22);box-shadow:inset 0 0 0 1px rgba(201,245,59,.6)}
 
-/* ===== Привычки: пузырьки крупнее и внутри жидкости — немного «кипит» ===== */
-.heat2 .hc .fill{overflow:hidden}
-.heat2 .hc .fill .wave{top:0}
-.heat2 .hc .fill .bub{bottom:2px;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.75);animation:boil var(--d) ease-in infinite;animation-delay:var(--dl)}
-@keyframes boil{0%{transform:translate3d(0,0,0) scale(.35);opacity:0}12%{opacity:.95}50%{transform:translate3d(1.5px,calc(var(--rise) * -.5),0) scale(.8)}88%{opacity:.9}100%{transform:translate3d(-1px,calc(var(--rise) * -1),0) scale(1.15);opacity:0}}
-
 /* ===== Профиль: кнопка «Изменить цели на день» ===== */
 .goal-btn{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:12px 14px;border:0;border-radius:18px;text-align:left;color:#fff;background:var(--grad);box-shadow:0 8px 22px rgba(255,79,94,.3)}
 .goal-btn .gb-ic{flex:none;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.2);display:grid;place-items:center}
@@ -572,3 +561,33 @@ body.typing .tabbar{transform:translateY(140%);opacity:0;pointer-events:none}
 .whatsnew p{margin:0 0 8px}
 .whatsnew ul.nice{margin-bottom:12px}
 .upd-about .btns{margin-top:10px}
+
+/* ===== Привычки: жидкость с волной (поверхность чуть заметнее и плавно движется) ===== */
+.heat2 .hc .fill .wave{height:3px;top:-3px;animation-duration:var(--wd,6s)}
+
+/* ===== Выбор приёма пищи — плитки ===== */
+.mpick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.mpick button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:60px;padding:8px 2px;border:1.5px solid var(--line);border-radius:16px;background:none;font-weight:800;font-size:13px;color:var(--mut)}
+.mpick button .e{font-size:20px;line-height:1;filter:grayscale(.6);opacity:.75}
+.mpick button.on{border-color:var(--a2);background:rgba(255,79,94,.12);color:var(--tx)}
+.mpick button.on .e{filter:none;opacity:1}
+.meal-chg{flex:none;height:36px;padding:0 12px;border:0;border-radius:12px;background:var(--card2);font-weight:800;font-size:13px;color:var(--a2)}
+.sh-sub{color:var(--mut);font-size:13px;font-weight:600;margin:-6px 0 12px}
+.meal-drop{margin:0 0 12px}
+
+/* ===== Цели дня ===== */
+.gday{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gd{display:flex;flex-direction:column;gap:6px;padding:12px;border:0;border-radius:18px;background:var(--card2);text-align:left;color:var(--tx);min-width:0}
+.gd-top{display:flex;align-items:center;gap:6px}
+.gd-top b{flex:1;font-size:13.5px;font-weight:800}
+.gd-e{font-size:16px}
+.gd-ok{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:900}
+.gd.done .gd-ok{background:var(--lime);color:var(--lime-tx)}
+.gd.over .gd-ok{background:var(--warn);color:#1a1200}
+.gd-v{font:800 17px var(--fd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gd-v small{font:600 12px var(--fb);color:var(--mut)}
+.gd-bar{height:6px;border-radius:6px;background:var(--line);overflow:hidden}
+.gd-bar i{display:block;height:100%;border-radius:6px;background:var(--grad);transition:width .9s var(--ease)}
+.gd.done .gd-bar i{background:var(--grad-l)}
+.gd.over .gd-bar i{background:var(--warn)}
+.pill.all{background:var(--lime);color:var(--lime-tx)}
