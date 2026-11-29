@@ -3049,10 +3049,16 @@ function setUpd(phase, pct) {
   renderUpdate();
   const t = Sheet.top(); if (t && (t.kind === 'about' || t.kind === 'whatsnew')) Sheet.show();
 }
+// Значок GitHub (для кнопок «Через GitHub»)
+function ghIcon() {
+  const w = document.createElement('span');
+  w.innerHTML = '<svg class="gh-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 015.77 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.58.23 2.75.11 3.04.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56C20.21 21.38 23.5 17.08 23.5 12 23.5 5.65 18.35.5 12 .5z"/></svg>';
+  return w.firstChild;
+}
 function downloadInBrowser() {
   if (!upd) return;
   openExternal(upd.apk);
-  toast('Скачиваю в браузере. Когда загрузится — открой файл и нажми «Установить». Данные сохранятся.');
+  toast('Открываю GitHub — файл скачается в браузере. Когда загрузится, открой его и нажми «Установить». Данные сохранятся.');
 }
 async function downloadUpdate() {
   if (!upd) return;
@@ -3078,17 +3084,16 @@ async function downloadUpdate() {
     toast('Не получилось скачать: ' + ((e && e.message) || e));
   }
 }
+// Короткая шторка: что сделать в настройках — одной строкой, две кнопки рядом (без мелких ссылок у края экрана)
 function viewAllowInstall() {
   return {
     kind: 'allow',
     render: () => h('div', null, sheetHead('Разреши обновления'),
-      h('p', { style: 'margin:0 0 10px;font-size:15px', text: 'Чтобы «Мой план» мог обновляться сам, Android нужно один раз разрешить ему устанавливать приложения.' }),
-      h('ol', { class: 'num' },
-        h('li', { text: 'Нажми «Открыть настройки».' }),
-        h('li', { text: 'Включи «Разрешить из этого источника».' }),
-        h('li', { text: 'Вернись назад — обновление начнётся само.' })),
-      h('button', { class: 'btn full', onclick: () => { allowPending = true; P.Updater.openInstallSettings().catch(() => { allowPending = false; toast('Не получилось открыть настройки'); }); } }, 'Открыть настройки'),
-      h('button', { class: 'link-btn', style: 'color:var(--mut);margin:10px auto 0', onclick: () => { Sheet.close(); downloadInBrowser(); } }, 'Скачать через браузер'))
+      h('p', { class: 'allow-t', text: 'Один раз разреши «Моему плану» устанавливать приложения — тогда обновления будут ставиться прямо отсюда.' }),
+      h('div', { class: 'allow-steps' }, h('b', { text: 'Настройки' }), ' → включи «Разрешить из этого источника» → вернись назад'),
+      h('div', { class: 'btns allow-btns' },
+        h('button', { class: 'btn', onclick: () => { allowPending = true; P.Updater.openInstallSettings().catch(() => { allowPending = false; toast('Не получилось открыть настройки'); }); } }, 'Открыть настройки'),
+        h('button', { class: 'btn sec gh-btn', onclick: () => { Sheet.close(); downloadInBrowser(); } }, ghIcon(), 'Через GitHub')))
   };
 }
 // Вернулись из настроек: если разрешили — сразу обновляем
@@ -3098,7 +3103,7 @@ async function afterAllow() {
   try {
     const c = await P.Updater.canInstall();
     if (c.allowed) { if (Sheet.top() && Sheet.top().kind === 'allow') Sheet.close(); downloadUpdate(); }
-    else toast('Разрешение не включено. Без него можно скачать через браузер.');
+    else toast('Разрешение не включено. Без него можно скачать через GitHub.');
   } catch (e) {}
 }
 // Кнопки обновления (на плашке и в «О приложении») — в зависимости от этапа
@@ -3112,8 +3117,8 @@ function updActions(withNews) {
   return h('div', null,
     h('div', { class: 'btns' },
       h('button', { class: 'btn', onclick: downloadUpdate }, updPhase === 'error' ? 'Повторить' : 'Обновить'),
-      withNews ? h('button', { class: 'btn sec', onclick: () => Sheet.open(viewWhatsNew()) }, 'Что нового') : h('button', { class: 'btn sec', onclick: downloadInBrowser }, 'Через браузер')),
-    updPhase === 'error' && withNews ? h('button', { class: 'link-btn', style: 'color:var(--mut);margin:8px 0 0', onclick: downloadInBrowser }, 'Скачать через браузер') : null);
+      withNews ? h('button', { class: 'btn sec', onclick: () => Sheet.open(viewWhatsNew()) }, 'Что нового') : h('button', { class: 'btn sec gh-btn', onclick: downloadInBrowser }, ghIcon(), 'Через GitHub')),
+    updPhase === 'error' && withNews ? h('button', { class: 'link-btn', style: 'color:var(--mut);margin:8px 0 0', onclick: downloadInBrowser }, ghIcon(), 'Скачать через GitHub') : null);
 }
 function renderUpdate() {
   const c = $('updCard'); if (!c) return;

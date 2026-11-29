@@ -594,3 +594,17 @@ body.typing .tabbar{transform:translateY(140%);opacity:0;pointer-events:none}
 .upd-prog{margin-top:12px;display:flex;flex-direction:column;gap:8px;font-weight:700;font-size:14px;color:var(--mut)}
 .upd-bar{height:10px;border-radius:8px;background:var(--line);overflow:hidden}
 .upd-bar i{display:block;height:100%;border-radius:8px;background:var(--grad);transition:width .25s linear}
+/* Значок GitHub в кнопках «Через GitHub» */
+.gh-ic{width:18px;height:18px;fill:currentColor;flex:none}
+.gh-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.link-btn .gh-ic{width:15px;height:15px;vertical-align:-2px;margin-right:6px}
+/* Шторка «Разреши обновления» — компактная */
+.allow-t{margin:0 0 10px;font-size:15px;line-height:1.4}
+.allow-steps{padding:10px 12px;border-radius:14px;background:var(--card2);font-size:13.5px;font-weight:600;color:var(--mut);line-height:1.4}
+.allow-steps b{color:var(--tx)}
+.allow-btns .btn{font-size:15px}
+/* Нижний отступ шторок: высота системной панели + запас; если телефон её не сообщил — не меньше 28px */
+.sheet{padding-bottom:calc(22px + max(var(--sab), 28px))}
+.btns.allow-btns{grid-template-columns:1fr}
+/* Парные кнопки: при крупном шрифте текст переносится, а не уходит за край экрана */
+.btns .btn{white-space:normal;height:auto;min-height:54px;line-height:1.2;padding-top:8px;padding-bottom:8px}
