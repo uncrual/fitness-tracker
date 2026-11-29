@@ -22,6 +22,7 @@
   },
   "scripts": {
     "assets": "node scripts/build-assets.cjs",
-    "apk": "powershell -ExecutionPolicy Bypass -File scripts/build-apk.ps1"
+    "apk": "powershell -ExecutionPolicy Bypass -File scripts/build-apk.ps1",
+    "release": "powershell -ExecutionPolicy Bypass -File scripts/release.ps1"
   }
 }
