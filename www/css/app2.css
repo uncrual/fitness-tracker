@@ -472,3 +472,91 @@ body.typing .tabbar{transform:translateY(140%);opacity:0;pointer-events:none}
 /* Шаги: число поправлено вручную при подключённом Samsung Health */
 .badge.man{background:rgba(255,255,255,.16);color:#fff}
 .badge.man::before{background:#fff}
+
+/* ===== Приём пищи: один переключатель на 4 равные части ===== */
+.seg.seg4{grid-template-columns:repeat(4,1fr)}
+.seg.mseg{margin-bottom:12px}
+.seg.mseg button{height:40px;font-size:13.5px;padding:0 2px}
+
+/* ===== «Добавить еду»: три действия, вкладки списков с подчёркиванием ===== */
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:2px 0 14px}
+.act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:74px;padding:10px 4px;border:0;border-radius:18px;background:var(--card2);font-weight:800;font-size:12.5px;color:var(--tx)}
+.act-ic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--grad)}
+.act:first-child .act-ic{background:var(--grad-v)}
+.act-ic svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.ltabs{display:flex;gap:4px;border-bottom:1.5px solid var(--line);margin:0 0 4px}
+.ltabs button{flex:1;height:42px;border:0;background:none;font-weight:800;font-size:14.5px;color:var(--mut);position:relative}
+.ltabs button.on{color:var(--tx)}
+.ltabs button.on::after{content:"";position:absolute;left:18%;right:18%;bottom:-1.5px;height:3px;border-radius:3px;background:var(--grad)}
+.more-load{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--mut);font-size:13.5px;font-weight:600;padding:12px 0 4px}
+.spin.sm{width:16px;height:16px;border-width:2.5px;margin:0}
+
+/* ===== Дневник: все приёмы пищи в одной карточке ===== */
+.card.diary{padding:6px 18px 10px}
+.msec{padding:12px 0 10px}
+.msec + .msec{border-top:1px solid var(--line)}
+.msec-head{display:flex;align-items:center;gap:10px;min-height:44px}
+.msec-ic{flex:none;width:36px;height:36px;border-radius:12px;background:var(--card2);display:grid;place-items:center;font-size:18px}
+.msec-t{flex:1;min-width:0}
+.msec-t b{display:block;font:700 16px var(--fd)}
+.msec-t small{color:var(--mut);font-weight:700;font-size:12.5px}
+.msec.empty .msec-t b{color:var(--mut)}
+.add-mini.sm{width:38px;height:38px;border-radius:12px}
+.add-mini.sm svg{width:19px;height:19px}
+.msec .it:first-of-type{border-top:0}
+.msec .it{padding-left:46px}
+.rep-btn{height:44px;margin-top:6px;font-size:14px}
+.msec .dish-save{margin:4px 0 0 46px}
+
+/* ===== Серия в верхней строке ===== */
+.datenav .dl{min-width:128px}
+.datenav .dn-streak{display:flex;align-items:center;gap:4px;width:auto;height:40px;padding:0 12px 0 9px;border:0;border-radius:999px;
+  background:linear-gradient(135deg,rgba(255,178,63,.95),rgba(255,61,110,.9));color:#fff;box-shadow:0 6px 16px rgba(255,79,94,.35),inset 0 1px 0 rgba(255,255,255,.4)}
+.datenav .dn-streak .fl{font-size:17px;line-height:1}
+.datenav .dn-streak b{font:800 15px var(--fd)}
+.datenav .dn-streak.off{background:rgba(10,11,15,.45);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.datenav .dn-streak.off .fl{filter:grayscale(1);opacity:.8}
+.datenav .dn-streak.bump{animation:bump .7s var(--ease)}
+
+/* ===== График калорий: коридор нормы с подписанными границами ===== */
+.bars .bandl{stroke:var(--lime);stroke-opacity:.55;stroke-width:1;stroke-dasharray:3 4}
+.bars .bandv{font:800 11px var(--fd);fill:var(--lime)}
+.bars .bandt{font:800 10px var(--fb);fill:var(--lime);opacity:.75}
+.legend i.band{background:rgba(201,245,59,.22);box-shadow:inset 0 0 0 1px rgba(201,245,59,.6)}
+
+/* ===== Привычки: пузырьки крупнее и внутри жидкости — немного «кипит» ===== */
+.heat2 .hc .fill{overflow:hidden}
+.heat2 .hc .fill .wave{top:0}
+.heat2 .hc .fill .bub{bottom:2px;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.75);animation:boil var(--d) ease-in infinite;animation-delay:var(--dl)}
+@keyframes boil{0%{transform:translate3d(0,0,0) scale(.35);opacity:0}12%{opacity:.95}50%{transform:translate3d(1.5px,calc(var(--rise) * -.5),0) scale(.8)}88%{opacity:.9}100%{transform:translate3d(-1px,calc(var(--rise) * -1),0) scale(1.15);opacity:0}}
+
+/* ===== Профиль: кнопка «Изменить цели на день» ===== */
+.goal-btn{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:12px 14px;border:0;border-radius:18px;text-align:left;color:#fff;background:var(--grad);box-shadow:0 8px 22px rgba(255,79,94,.3)}
+.goal-btn .gb-ic{flex:none;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.2);display:grid;place-items:center}
+.goal-btn .gb-ic svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.goal-btn .t{flex:1;min-width:0;font:800 15.5px var(--fb)}
+.goal-btn .t small{display:block;font-weight:600;font-size:12.5px;opacity:.88;margin-top:2px}
+.goal-btn .chev svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* ===== Мелочи ===== */
+.st-saved{text-align:center;margin-top:10px}
+.dish-add{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.gnote .ov-btn{font-size:11px}
+
+/* ===== Всплывающее уведомление — на всю ширину ===== */
+.toast{left:14px;right:14px;max-width:532px;margin:0 auto;transform:translateY(20px);padding:14px 12px 14px 18px;font-size:15px;line-height:1.35}
+.toast.on{transform:none}
+.toast #toastT{flex:1;min-width:0}
+.toast button{flex:none}
+
+/* подсказка целей — строкой во всю ширину под значением */
+.srow{flex-wrap:wrap}
+.srow > .gnote{flex-basis:100%;margin:-8px 0 10px}
+.srow > .gnote:empty{display:none}
+.gnote .ov-btn{font-size:12px;padding:5px 10px}
+.nowrap{white-space:nowrap}
+.card-head .pill{white-space:nowrap}
+.msec .it{padding-left:0}
+.msec .dish-save{margin-left:0}
+.srow > .sl{flex:1 1 0;min-width:0}
+.sum-row .label{white-space:nowrap}

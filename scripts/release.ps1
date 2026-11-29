@@ -32,7 +32,7 @@ $ErrorActionPreference = 'Continue'
 $exists = ($LASTEXITCODE -eq 0)
 $ErrorActionPreference = 'Stop'
 if ($exists) {
-  # В один день версия та же (1.0.ММДД) — просто заменяем файл в ней
+  # Та же версия уже выложена (повторный запуск с -SkipBuild) — просто заменяем файл в ней
   Write-Host "Версия $tag уже есть, обновляю в ней APK..."
   & $gh release upload $tag 'MoyPlan.apk' --clobber
 } else {

@@ -9,7 +9,8 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Номер версии = дата и час сборки, поэтому каждая новая сборка ставится поверх старой
         versionCode Integer.parseInt(new java.text.SimpleDateFormat('yyMMddHH').format(new Date()))
-        versionName "1.0." + new java.text.SimpleDateFormat('MMdd').format(new Date())
+        // Видимый номер — дата и время сборки (ГГ.ММ.ДД.ЧЧММ), чтобы у каждого релиза был свой
+        versionName new java.text.SimpleDateFormat('yy.MM.dd.HHmm').format(new Date())
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
