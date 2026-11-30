@@ -582,7 +582,54 @@ function renderSleep() {
     c.appendChild(wk);
   }
 }
-/// Циферблат сна на 24 часа: 0 вверху, 6 справа, 12 внизу, 18 слева. Дуга — от «лёг» до «встал».
+/// Барабан выбора (как в будильнике): крутится пальцем, встаёт точно на строку, по кругу без конца.
+// Значения повторены R раз; когда прокрутка остановилась далеко от середины, тихо переносим в среднюю копию.
+function wheel(values, cur, fmt, onChange) {
+  const IH = 44, n = values.length, R = 5;
+  const col = h('div', { class: 'wheel' }), list = h('div', { class: 'wh-list' });
+  for (let r = 0; r < R; r++) values.forEach((v) => list.appendChild(h('div', { class: 'wh-it', text: fmt(v) })));
+  col.appendChild(list);
+  let idx = 2 * n + Math.max(0, values.indexOf(cur)), onEl = null, rt;
+  const mark = () => { if (onEl) onEl.classList.remove('on'); onEl = list.children[idx]; if (onEl) onEl.classList.add('on'); };
+  col.addEventListener('scroll', () => {
+    const i = Math.max(0, Math.min(n * R - 1, Math.round(col.scrollTop / IH)));
+    if (i !== idx) { const was = idx % n; idx = i; mark(); if (i % n !== was) { buzz('l'); onChange(values[i % n]); } }
+    clearTimeout(rt);
+    rt = setTimeout(() => { if (idx < n || idx >= (R - 1) * n) { idx = 2 * n + idx % n; col.scrollTop = idx * IH; mark(); } }, 180);
+  }, { passive: true });
+  // нажатие на строку — прокрутить к ней
+  list.addEventListener('click', (e) => { const it = e.target.closest('.wh-it'); if (it) col.scrollTo({ top: [].indexOf.call(list.children, it) * IH, behavior: reduced ? 'auto' : 'smooth' }); });
+  requestAnimationFrame(() => { col.scrollTop = idx * IH; mark(); });
+  return col;
+}
+const fmtHM = (m) => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+// Время «ЧЧ:ММ» двумя барабанами: часы и минуты (шаг 5). onChange получает строку «ЧЧ:ММ»
+function timeWheels(t, onChange) {
+  const m0 = validTime(t) ? toMin(t) : 540;
+  const st = { h: Math.floor(m0 / 60) % 24, m: Math.round(m0 % 60 / 5) * 5 };
+  if (st.m === 60) { st.m = 0; st.h = (st.h + 1) % 24; }
+  const fire = () => onChange(fmtHM(st.h * 60 + st.m));
+  fire();
+  return h('div', { class: 'wheels' },
+    wheel(Array.from({ length: 24 }, (_, i) => i), st.h, pad, (v) => { st.h = v; fire(); }),
+    h('span', { class: 'wh-sep', text: ':' }),
+    wheel(Array.from({ length: 12 }, (_, i) => i * 5), st.m, pad, (v) => { st.m = v; fire(); }));
+}
+// Кнопка со временем вместо системного поля: по нажатию — шторка с барабанами поверх текущей
+function timeBtn(t, title, onSave) {
+  return h('button', { class: 'time', text: t, onclick: () => { buzz('l'); Sheet.go(viewTime(title, t, onSave)); } });
+}
+function viewTime(title, t, onSave) {
+  const st = { t: t };
+  return {
+    render() {
+      return h('div', null, sheetHead(title),
+        timeWheels(st.t, (v) => { st.t = v; }),
+        h('button', { class: 'btn full', style: 'margin-top:16px', onclick: () => { onSave(st.t); buzz('m'); closeOrPop(); } }, 'Готово'));
+    }
+  };
+}
+// Циферблат сна на 24 часа: 0 вверху, 6 справа, 12 внизу, 18 слева. Дуга — от «лёг» до «встал».
 // Тянешь луну — время отбоя, солнце — подъёма, саму дугу — сдвигаются оба (длительность та же). Шаг 5 минут.
 // tm = { b, e } — минуты от полуночи, меняются на месте
 function sleepDial(tm) {
@@ -2153,14 +2200,12 @@ function viewRems() {
       const master = h('button', { class: 'sw' + (S.cfg.notifOn ? ' on' : ''), 'aria-label': 'Напоминания', onclick: () => { S.cfg.notifOn = !S.cfg.notifOn; save(); buzz('l'); renderProfile(); setupNotif(true); Sheet.show(); } });
       const rows = h('div', { style: S.cfg.notifOn ? '' : 'opacity:.45' });
       S.rem.forEach((r) => {
-        const t = h('input', { class: 'time', type: 'time', value: r.time });
-        t.onchange = () => { if (validTime(t.value)) { r.time = t.value; save(); setupNotif(false); } };
+        const t = timeBtn(r.time, r.title, (v) => { r.time = v; save(); setupNotif(false); });
         const sw = h('button', { class: 'sw' + (r.on ? ' on' : ''), 'aria-label': 'Включить', onclick: () => { r.on = !r.on; sw.classList.toggle('on', r.on); save(); buzz('l'); renderProfile(); setupNotif(true); } });
         rows.appendChild(h('div', { class: 'li' }, t, h('div', { class: 't', onclick: () => Sheet.push(viewRem(r)) }, r.title, h('small', { text: r.body })), sw));
       });
       // напоминание о серии — отдельной строкой
-      const stT = h('input', { class: 'time', type: 'time', value: S.cfg.streakTime });
-      stT.onchange = () => { if (validTime(stT.value)) { S.cfg.streakTime = stT.value; save(); scheduleStreakRem(); } };
+      const stT = timeBtn(S.cfg.streakTime, 'Не потеряй серию', (v) => { S.cfg.streakTime = v; save(); scheduleStreakRem(); });
       const stSw = h('button', { class: 'sw' + (S.cfg.streakRem ? ' on' : ''), 'aria-label': 'Напоминание о серии', onclick: () => { S.cfg.streakRem = !S.cfg.streakRem; stSw.classList.toggle('on', S.cfg.streakRem); save(); buzz('l'); setupNotif(true); } });
       const streakRow = h('div', { style: S.cfg.notifOn ? '' : 'opacity:.45' }, h('div', { class: 'sec-t', text: 'Серия' }),
         h('div', { class: 'li' }, stT, h('div', { class: 't' }, 'Не потеряй серию 🔥', h('small', { text: 'Только если за день ещё ничего не записано' })), stSw));
@@ -2288,20 +2333,20 @@ function viewNote(x) {
   };
 }
 function viewRem(x) {
-  const st = { go: x ? x.go : 'today' };
+  const st = { go: x ? x.go : 'today', time: x ? x.time : '09:00' };
   return {
     render() {
       const t = txtIn(x ? x.title : '', 'Заголовок'), b = txtIn(x ? x.body : '', 'Текст под заголовком');
-      const tm = h('input', { class: 'in', type: 'time', value: x ? x.time : '09:00' });
+      const tm = timeWheels(st.time, (v) => { st.time = v; });
       return h('div', null, sheetHead(x ? 'Напоминание' : 'Новое напоминание'),
         h('div', { class: 'form' }, field('Заголовок', t, 'full'), field('Текст', b, 'full'), field('Время', tm, 'full')),
         h('div', { class: 'sec-t', text: 'Что открыть по нажатию' }),
         seg(GO, st.go, (v) => { st.go = v; }, 'seg3'),
         h('button', { class: 'btn full', onclick: () => {
           const title = t.value.trim(); if (!title) { toast('Напиши заголовок'); t.focus(); return; }
-          if (!validTime(tm.value)) { toast('Укажи время'); return; }
-          if (x) Object.assign(x, { title: title, body: b.value.trim(), time: tm.value, go: st.go });
-          else S.rem.push({ id: 'r' + uid(), on: true, title: title, body: b.value.trim(), time: tm.value, go: st.go });
+          if (!validTime(st.time)) { toast('Укажи время'); return; }
+          if (x) Object.assign(x, { title: title, body: b.value.trim(), time: st.time, go: st.go });
+          else S.rem.push({ id: 'r' + uid(), on: true, title: title, body: b.value.trim(), time: st.time, go: st.go });
           save(); renderProfile(); setupNotif(true); closeOrPop(); buzz('m');
         } }, 'Сохранить'),
         x ? h('button', { class: 'btn danger-btn full', onclick: () => { S.rem = S.rem.filter((y) => y !== x); save(); renderProfile(); setupNotif(false); closeOrPop(); } }, 'Удалить') : null);
@@ -3579,7 +3624,7 @@ function bind() {
 function swipeToClose(sh) {
   let y0 = null, x0 = 0, dy = 0, mode = '';
   sh.addEventListener('touchstart', (e) => {
-    if (e.touches.length !== 1 || e.target.closest('input,textarea,.mealsel,.fchips,.st-range,.sctl,.sdial')) { y0 = null; return; }
+    if (e.touches.length !== 1 || e.target.closest('input,textarea,.mealsel,.fchips,.st-range,.sctl,.sdial,.wheel')) { y0 = null; return; }
     y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; mode = '';
   }, { passive: true });
   sh.addEventListener('touchmove', (e) => {
