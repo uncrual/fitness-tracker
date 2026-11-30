@@ -8,7 +8,8 @@ const Cap = window.Capacitor, P = (Cap && Cap.Plugins) || {};
 const NATIVE = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
 const reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-const MEALS = [{ id: 'b', t: 'Завтрак', s: 'Завтрак', a: 'завтрак', e: '🌅' }, { id: 'l', t: 'Обед', s: 'Обед', a: 'обед', e: '☀️' }, { id: 'd', t: 'Ужин', s: 'Ужин', a: 'ужин', e: '🌙' }, { id: 's', t: 'Перекусы', s: 'Перекус', a: 'перекус', e: '🍎' }];
+// c — цвет раздела в дневнике (R,G,B)
+const MEALS = [{ id: 'b', t: 'Завтрак', s: 'Завтрак', a: 'завтрак', e: '🌅', c: '255,178,63' }, { id: 'l', t: 'Обед', s: 'Обед', a: 'обед', e: '☀️', c: '46,214,140' }, { id: 'd', t: 'Ужин', s: 'Ужин', a: 'ужин', e: '🌙', c: '123,92,255' }, { id: 's', t: 'Перекусы', s: 'Перекус', a: 'перекус', e: '🍎', c: '255,45,135' }];
 // «Добавить в ужин»
 const mealTo = (id) => { const m = MEALS.find((x) => x.id === id); return m ? m.a : 'дневник'; };
 const MEAL_T = { b: 'Завтрак', l: 'Обед', d: 'Ужин', s: 'Перекусы', o: 'Другое' };
@@ -60,11 +61,11 @@ function defHabits() {
 }
 function defNotes(fromV1) {
   const n = [
-    { id: 'n1', title: 'Плохой день', text: '15 минут прогулки и не есть из упаковки. Это не ноль, день засчитан.', pin: true },
-    { id: 'n2', title: 'Тянет в холодильник', text: '- Подожди 10 минут, выпей воды или чай\n- Если голод настоящий: порция на тарелку, сесть, есть\n- Бери то, что на виду: яблоко, огурец, творог', pin: true },
-    { id: 'n3', title: 'Проверка через 3 недели', text: '- Падает 0,3–0,7 кг в неделю: не меняю\n- Не падает: минус 200 ккал или плюс 2–3 тысячи шагов\n- Падает быстрее 1 кг в неделю: добавляю еды', pin: false }
+    { id: 'n1', title: 'Плохой день', text: '15 минут прогулки и не есть из упаковки. Это не ноль, день засчитан.' },
+    { id: 'n2', title: 'Тянет в холодильник', text: '- Подожди 10 минут, выпей воды или чай\n- Если голод настоящий: порция на тарелку, сесть, есть\n- Бери то, что на виду: яблоко, огурец, творог' },
+    { id: 'n3', title: 'Проверка через 3 недели', text: '- Падает 0,3–0,7 кг в неделю: не меняю\n- Не падает: минус 200 ккал или плюс 2–3 тысячи шагов\n- Падает быстрее 1 кг в неделю: добавляю еды' }
   ];
-  if (fromV1) n.unshift({ id: 'n0', title: 'Мой план', text: '- Утром: вес, записать\n- 2200 ккал (не больше 2300, не меньше 1900)\n- Белок 110–130 г\n- Порцию накладываю один раз, из упаковки не ем\n- Шаги 6–10 тысяч\n- Вечером решить, что ем завтра\n- Доставка и сэндвичи 1–2 раза в неделю\n- Сладкое дома не держу', pin: false });
+  if (fromV1) n.unshift({ id: 'n0', title: 'Мой план', text: '- Утром: вес, записать\n- 2200 ккал (не больше 2300, не меньше 1900)\n- Белок 110–130 г\n- Порцию накладываю один раз, из упаковки не ем\n- Шаги 6–10 тысяч\n- Вечером решить, что ем завтра\n- Доставка и сэндвичи 1–2 раза в неделю\n- Сладкое дома не держу' });
   return n;
 }
 function defRem() {
@@ -78,7 +79,9 @@ function blank() {
   return {
     v: 2, onb: false, profile: {}, goals: defGoals(), habits: defHabits(), notes: defNotes(false), rem: defRem(),
     days: {}, weights: {}, waist: {}, food: {}, products: {}, favs: [], dishes: [],
-    cfg: { theme: 'glass', themeV: 2, bgLive: false, bgV: 1, autoSince: todayKey(), notifOn: true, asked: false, health: { on: false, last: 0, skipW: {} }, wRange: 30, pRange: 7, streakRem: true, streakTime: '21:00', goalOv: {}, waterOff: false, pTab: 0 }
+    // sleep — сон по дню пробуждения; act — дни, когда что-то было записано в тот же день (для серии)
+    sleep: {}, act: {},
+    cfg: { theme: 'glass', themeV: 2, bgLive: false, bgV: 1, autoSince: todayKey(), actSince: todayKey(), notifOn: true, asked: false, health: { on: false, last: 0, skipW: {} }, wRange: 30, pRange: 7, streakRem: true, streakTime: '21:00', goalOv: {}, waterOff: false, pTab: 0, sleepGoal: 480, tipsOn: true }
   };
 }
 
@@ -107,10 +110,31 @@ function normProduct(x) {
   return Object.assign(r, { n: String(x.n), b: String(x.b || ''), code: String(x.code || ''), src: x.src === 'off' ? 'off' : 'my', img: /^https:\/\//.test(x.img || '') ? x.img : '' });
 }
 
+// Сон за ночь: m — минут сна, b/e — лёг/встал (ЧЧ:ММ), st — стадии в минутах (d глубокий, l лёгкий, r быстрый, s сон без стадий, w пробуждения)
+const SLEEP_ST = ['d', 'l', 'r', 's', 'w'];
+const isDay = (k) => /^\d{4}-\d{2}-\d{2}$/.test(k);
+function normSleepRec(x) {
+  if (!isObj(x)) return null;
+  const m = Math.round(n0(x.m));
+  if (!m || m > 1440) return null;
+  const o = { m: m, b: validTime(x.b) ? x.b : '', e: validTime(x.e) ? x.e : '' };
+  if (isObj(x.st)) { const st = {}; SLEEP_ST.forEach((k) => { const v = Math.round(n0(x.st[k])); if (v) st[k] = v; }); if (Object.keys(st).length) o.st = st; }
+  return o;
+}
+
 function normalize(p) {
   const s = blank();
   if (!isObj(p)) return s;
   const v1 = !(typeof p.v === 'number' && p.v >= 2);
+  // Сон: своё (manual) значение поверх авто; hc — последнее авто-значение, чтобы к нему можно было вернуться
+  if (isObj(p.sleep)) Object.keys(p.sleep).forEach((k) => {
+    const x = p.sleep[k];
+    if (!isDay(k) || !isObj(x)) return;
+    const hc = normSleepRec(x.hc), man = x.src === 'manual' ? normSleepRec(x) : null;
+    if (man) { man.src = 'manual'; if (hc) man.hc = hc; s.sleep[k] = man; }
+    else if (hc) s.sleep[k] = Object.assign({ src: 'hc', hc: hc }, hc);
+  });
+  if (isObj(p.act)) Object.keys(p.act).forEach((k) => { if (isDay(k) && p.act[k]) s.act[k] = 1; });
   ['weights', 'waist'].forEach((k) => { if (isObj(p[k])) Object.keys(p[k]).forEach((d) => { const v = n0(p[k][d]); if (v) s[k][d] = v; }); });
   if (isObj(p.days)) Object.keys(p.days).forEach((k) => {
     const d = p.days[k];
@@ -159,7 +183,7 @@ function normalize(p) {
   }
   if (isObj(p.goals)) Object.keys(s.goals).forEach((k) => { const x = +p.goals[k]; if (isFinite(x) && x >= 0) s.goals[k] = x; });
   if (Array.isArray(p.habits)) s.habits = p.habits.filter((h) => isObj(h) && h.id && h.t).map((h) => ({ id: String(h.id), t: String(h.t), auto: h.auto === 'weight' || h.auto === 'steps' ? h.auto : '' }));
-  if (Array.isArray(p.notes)) s.notes = p.notes.filter(isObj).map((n) => ({ id: String(n.id || uid()), title: String(n.title || ''), text: String(n.text || ''), pin: !!n.pin }));
+  if (Array.isArray(p.notes)) s.notes = p.notes.filter(isObj).map((n) => ({ id: String(n.id || uid()), title: String(n.title || ''), text: String(n.text || '') }));
   if (Array.isArray(p.rem)) s.rem = p.rem.filter(isObj).map((r) => ({
     id: String(r.id || uid()), on: r.on !== false, time: validTime(r.time) ? r.time : '09:00',
     title: String(r.title || 'Напоминание'), body: String(r.body || ''), go: GO.some((g) => g.v === r.go) ? r.go : 'today'
@@ -176,6 +200,10 @@ function normalize(p) {
     s.cfg.asked = !!p.cfg.asked;
     if (isObj(p.cfg.health)) s.cfg.health = { on: !!p.cfg.health.on, last: n0(p.cfg.health.last), skipW: isObj(p.cfg.health.skipW) ? p.cfg.health.skipW : {} };
     s.cfg.autoSince = /^\d{4}-\d{2}-\d{2}$/.test(p.cfg.autoSince || '') ? p.cfg.autoSince : todayKey();
+    // С этого дня серия считается по журналу act (записи задним числом не засчитываются); до него — по данным дня
+    s.cfg.actSince = isDay(p.cfg.actSince || '') ? p.cfg.actSince : todayKey();
+    if (+p.cfg.sleepGoal >= 300 && +p.cfg.sleepGoal <= 720) s.cfg.sleepGoal = +p.cfg.sleepGoal;
+    s.cfg.tipsOn = p.cfg.tipsOn !== false;
     if ([30, 90, 0].indexOf(+p.cfg.wRange) >= 0) s.cfg.wRange = +p.cfg.wRange;
     if ([7, 30].indexOf(+p.cfg.pRange) >= 0) s.cfg.pRange = +p.cfg.pRange;
     s.cfg.streakRem = p.cfg.streakRem !== false;
@@ -204,6 +232,7 @@ let S = blank();
 let saveQ = Promise.resolve(), saveTmr = null, pendingRaw = null;
 function save() {
   applyAutoGoals(); // авто-цели всегда соответствуют профилю и последнему весу
+  markAct(); // отметить сегодняшний день для серии (только сегодняшний — прошлые не меняются)
   S.ts = Date.now();
   const raw = JSON.stringify(S);
   try { localStorage.setItem(KEY, raw); } catch (e) {}
@@ -449,10 +478,10 @@ function renderToday() {
   renderUpdate();
   renderGoalsDay();
   renderSteps();
+  renderSleep();
   renderWater();
   renderHabits();
   renderTodayNotes();
-  renderPinned();
 }
 
 /* «Цели дня»: цифры, которые считаются сами (в отличие от привычек — их отмечаешь ты).
@@ -475,7 +504,7 @@ function renderGoalsDay() {
   ]);
 }
 
-/* Заметки на главной: заметка дня (сохраняется сама) + список своих заметок */
+/* Заметка дня на главной (сохраняется сама). Свои заметки, не привязанные к дню, — в «Мои заметки» (viewNotes) */
 let dnote = null;
 function renderTodayNotes() {
   const card = $('notesToday');
@@ -483,26 +512,117 @@ function renderTodayNotes() {
     const ta = h('textarea', { class: 'in dnote', placeholder: '' });
     const mark = h('div', { class: 'saved-mark' });
     let t;
+    // день запоминаем в момент ввода: если переключить дату, пока таймер не сработал, текст не уедет в другой день
     ta.addEventListener('input', () => {
-      const k = D; day(k).note = ta.value; mark.textContent = '…';
+      day(dnote.day).note = ta.value; mark.textContent = '…';
       clearTimeout(t); t = setTimeout(() => { save(); mark.textContent = 'Сохранено'; }, 400);
     });
     ta.addEventListener('blur', () => { clearTimeout(t); save(); });
-    const list = h('div', { class: 'notes-list' });
-    append(card, [h('div', { class: 'card-head' }, h('h2', { text: 'Заметки' }),
-      h('button', { class: 'add-mini', 'aria-label': 'Новая заметка', onclick: () => Sheet.open(viewNote(null)) }, icon(IC.plus))), ta, mark, list]);
-    dnote = { ta: ta, mark: mark, list: list, day: null };
+    const title = h('h2', { text: 'Заметка дня' });
+    const open = h('button', { class: 'notes-open', onclick: () => { buzz('l'); Sheet.open(viewNotes()); } });
+    append(card, [h('div', { class: 'card-head' }, title), ta, mark, open]);
+    dnote = { ta: ta, mark: mark, title: title, open: open, day: null };
   }
   const d = day(D);
   if (document.activeElement !== dnote.ta || dnote.day !== D) { dnote.ta.value = d.note || ''; dnote.mark.textContent = ''; }
   dnote.day = D;
-  dnote.ta.placeholder = (D === tk() ? 'Заметка на сегодня' : 'Заметка на ' + fmtLong(D)) + ': самочувствие, мысли, что угодно…';
-  const l = dnote.list; l.innerHTML = '';
-  S.notes.forEach((x) => l.appendChild(h('div', { class: 'li' },
-    h('div', { class: 't', onclick: () => Sheet.open(viewNote(x)) }, (x.pin ? '📌 ' : '') + (x.title || 'Без названия'),
-      h('small', { text: x.text.replace(/\n/g, ' ').replace(/^[-•*]\s*/, '') || 'Пустая заметка' })),
-    h('button', { class: 'icon-btn', 'aria-label': 'Открыть', onclick: () => Sheet.open(viewNote(x)) }, icon(IC.edit)))));
-  l.appendChild(h('button', { class: 'add-line', onclick: () => Sheet.open(viewNote(null)) }, '+ Новая заметка'));
+  dnote.title.textContent = D === tk() ? 'Заметка дня' : 'Заметка за ' + fmtLong(D);
+  dnote.ta.placeholder = 'Самочувствие, мысли, что угодно — сохранится само…';
+  const n = S.notes.length;
+  dnote.open.innerHTML = '';
+  append(dnote.open, [h('span', { class: 'mic' }, icon(MI.notes)),
+    h('span', { class: 't' }, 'Мои заметки', h('small', { text: n ? n + ' ' + plural(n, 'заметка', 'заметки', 'заметок') + ' и заметки по дням' : 'Всё, что не привязано к дню' })),
+    h('span', { class: 'chev' }, icon(IC.right))]);
+}
+
+/* =================== Сон =================== */
+function sleepOf(k) { const x = S.sleep[k]; return x && x.m ? x : null; }
+function fmtDur(m) { m = Math.round(m); const hh = Math.floor(m / 60), mm = m % 60; return hh ? hh + ' ч' + (mm ? ' ' + mm + ' мин' : '') : mm + ' мин'; }
+const toMin = (t) => { const a = t.split(':'); return +a[0] * 60 + +a[1]; };
+const SLEEP_NAMES = { d: 'Глубокий', l: 'Лёгкий', r: 'Быстрый (REM)', s: 'Сон', w: 'Пробуждения' };
+function sleepStages(st) {
+  const tot = SLEEP_ST.reduce((a, k) => a + (st[k] || 0), 0);
+  if (!tot) return null;
+  return h('div', { class: 'sl-stages' },
+    h('div', { class: 'sl-sbar' }, SLEEP_ST.filter((k) => st[k]).map((k) => h('i', { class: 'ss-' + k, style: 'flex:' + st[k] }))),
+    h('div', { class: 'sl-sleg' }, SLEEP_ST.filter((k) => st[k]).map((k) => h('span', null, h('i', { class: 'ss-' + k }), SLEEP_NAMES[k] + ' ' + fmtDur(st[k])))));
+}
+function renderSleep() {
+  const c = $('sleepCard'); if (!c) return;
+  const x = sleepOf(D), goal = S.cfg.sleepGoal || 480, hcOn = S.cfg.health.on && !!P.Health;
+  c.innerHTML = '';
+  c.onclick = () => { buzz('l'); Sheet.open(viewSleep(D)); };
+  const night = D === tk() ? 'Прошлая ночь' : 'Ночь на ' + fmtLong(D);
+  c.appendChild(h('div', { class: 'card-head' },
+    h('h2', { text: 'Сон' }),
+    x ? h('span', { class: 'sbadge' + (x.src === 'manual' ? ' man' : ''), text: x.src === 'manual' ? 'вручную' : 'авто' }) : null,
+    h('span', { class: 'sl-edit', text: x ? '✎ изменить' : '+ записать' })));
+  if (x) {
+    const hh = Math.floor(x.m / 60), mm = x.m % 60, ok = x.m >= goal;
+    append(c, [
+      h('div', { class: 'sl-row' }, h('b', null, String(hh), h('small', { text: ' ч' }), mm ? ' ' + mm : '', mm ? h('small', { text: ' мин' }) : null), h('span', { text: '/ ' + fmtDur(goal) })),
+      h('div', { class: 'sl-bar' }, h('i', { class: ok ? 'ok' : '', style: 'width:' + clamp(x.m / goal) * 100 + '%' })),
+      h('div', { class: 'sl-status' }, night + (x.b && x.e ? ' · ' + x.b + ' → ' + x.e : '') + ' · ' + (ok ? '✓ норма' : 'на ' + fmtDur(goal - x.m) + ' меньше нормы')),
+      x.st ? sleepStages(x.st) : null
+    ]);
+  } else {
+    c.appendChild(h('div', { class: 'sl-status', style: 'margin-top:2px' }, night + ': данных нет. Нажми, чтобы записать, во сколько лёг и встал.'));
+    if (!hcOn) c.appendChild(h('button', { class: 'link-btn sl-link', onclick: (e) => { e.stopPropagation(); Sheet.open(viewHealth()); } }, 'Подтягивать сон из Samsung Health →'));
+    else if (hcState.sleepOk === false) c.appendChild(h('button', { class: 'link-btn sl-link', onclick: hcAllowSleep }, 'Разрешить доступ ко сну →'));
+  }
+  // 7 ночей — только если за неделю есть хоть одна запись
+  const days = []; for (let i = 6; i >= 0; i--) days.push(shift(D, -i));
+  const vals = days.map((k) => { const s = sleepOf(k); return s ? s.m : 0; });
+  if (vals.some((v) => v > 0)) {
+    const mx = Math.max(goal * 1.15, ...vals);
+    const wk = h('div', { class: 'sweek' });
+    days.forEach((k, i) => wk.appendChild(h('div', { class: 'wb' + (vals[i] >= goal ? ' ok' : '') + (k === D ? ' cur' : ''), onclick: (e) => { e.stopPropagation(); setDate(k); } },
+      h('i', { style: 'height:' + Math.max(4, vals[i] / mx * 52) + 'px' }), h('span', { text: WDS[parse(k).getDay()] }))));
+    wk.appendChild(h('div', { class: 'gl', style: 'bottom:' + (17 + 6 + goal / mx * 52) + 'px' }));
+    c.appendChild(wk);
+  }
+}
+// Шторка сна: время «лёг / встал», норма сна, вернуть авто
+function viewSleep(k) {
+  return {
+    render() {
+      const x = S.sleep[k], hcOn = S.cfg.health.on && !!P.Health;
+      const bIn = h('input', { class: 'in', type: 'time', value: (x && x.b) || '23:00' });
+      const eIn = h('input', { class: 'in', type: 'time', value: (x && x.e) || '07:00' });
+      const res = h('div', { class: 'sl-res' });
+      const dur = () => { if (!validTime(bIn.value) || !validTime(eIn.value)) return 0; return (toMin(eIn.value) - toMin(bIn.value) + 1440) % 1440; };
+      const upd = () => { const m = dur(); res.textContent = m ? 'Получается ' + fmtDur(m) : 'Укажи время'; };
+      bIn.oninput = upd; eIn.oninput = upd; upd();
+      const goalSeg = seg([420, 450, 480, 510, 540].map((v) => ({ v: v, t: fmtG(v / 60) + ' ч' })), S.cfg.sleepGoal || 480, (v) => { S.cfg.sleepGoal = +v; save(); renderAll(); }, 'seg5');
+      const info = [];
+      if (x && x.src === 'hc') info.push(h('p', { class: 'mut', style: 'margin:0 0 6px;font-size:13px', text: 'Сейчас данные авто (Samsung Health). Если запишешь своё время, будет твоё — вернуть авто можно здесь же.' }));
+      if (x && x.src === 'manual' && x.hc) info.push(h('div', { class: 'msg', style: 'margin:0 0 10px' }, 'Сейчас твоё время, авто — ' + fmtDur(x.hc.m) + (x.hc.b ? ' (' + x.hc.b + ' → ' + x.hc.e + ')' : '') + '.',
+        h('button', { class: 'btn sec full', style: 'margin-top:10px;height:46px', onclick: () => {
+          S.sleep[k] = Object.assign({ src: 'hc', hc: x.hc }, x.hc); save(); renderAll(); buzz('m'); Sheet.close(); toast('Сон снова авто: ' + fmtDur(x.hc.m));
+        } }, '↺ Вернуть авто')));
+      if (x && x.st) info.push(sleepStages(x.st));
+      return h('div', null, sheetHead(k === tk() ? 'Сон прошлой ночью' : 'Сон: ночь на ' + fmtLong(k)),
+        info,
+        h('div', { class: 'form' }, field('Лёг', bIn), field('Встал', eIn)),
+        res,
+        h('button', { class: 'btn full', onclick: () => {
+          const m = dur();
+          if (m < 30) { toast('Проверь время: сон меньше 30 минут'); return; }
+          const prev = S.sleep[k], rec = { src: 'manual', m: m, b: bIn.value, e: eIn.value };
+          if (prev && prev.hc) rec.hc = prev.hc;
+          S.sleep[k] = rec; save(); renderAll(); buzz('m'); Sheet.close();
+          toast('Сон записан: ' + fmtDur(m), () => { if (prev) S.sleep[k] = prev; else delete S.sleep[k]; save(); renderAll(); });
+        } }, 'Сохранить'),
+        x && x.src === 'manual' && !x.hc ? h('button', { class: 'btn danger-btn full', onclick: () => {
+          const prev = S.sleep[k]; delete S.sleep[k]; save(); renderAll(); Sheet.close();
+          toast('Запись сна удалена', () => { S.sleep[k] = prev; save(); renderAll(); });
+        } }, 'Удалить запись') : null,
+        h('div', { class: 'sec-t', text: 'Норма сна' }), goalSeg,
+        h('p', { class: 'mut', style: 'font-size:13px', text: 'Взрослым обычно нужно 7–9 часов. Сон записывается на день, когда проснулся.' }),
+        !hcOn ? h('button', { class: 'link-btn', style: 'color:var(--a2)', onclick: () => Sheet.push(viewHealth()) }, 'Подтягивать сон из Samsung Health автоматически →')
+          : hcState.sleepOk === false ? h('button', { class: 'link-btn', style: 'color:var(--a2)', onclick: hcAllowSleep }, 'Разрешить доступ ко сну →') : null);
+    }
+  };
 }
 
 /* Шаги */
@@ -514,7 +634,7 @@ function renderSteps() {
   $('stOf').textContent = goal ? '/ ' + fmtN(goal) : 'шагов';
   $('stBadge').classList.toggle('hide', !fromHc && !manualOverHc);
   $('stBadge').classList.toggle('man', manualOverHc);
-  $('stBadge').textContent = manualOverHc ? 'вручную' : 'Samsung Health';
+  $('stBadge').textContent = manualOverHc ? 'вручную' : 'авто';
   // Полоса: до верхней цели (или до основной, если верхней нет); отметка — основная цель
   const top = Math.max(g.stMax || 0, goal) || 10000;
   $('sb').style.width = clamp(st / top) * 100 + '%';
@@ -563,7 +683,7 @@ function viewSteps() {
       const commit = () => {
         clearTimeout(ct);
         const d = day(k), v = st.v, nst = v ? String(v) : '';
-        // совпало с Samsung Health — значит, это не ручная правка
+        // совпало с авто-значением — значит, это не ручная правка
         const nsrc = hcOn && d.hc != null && v === d.hc ? 'hc' : v ? 'manual' : '';
         if (d.st === nst && d.src === nsrc) return;
         d.st = nst; d.src = nsrc; save(); renderAll();
@@ -576,19 +696,19 @@ function viewSteps() {
       range.addEventListener('input', () => { set(+range.value); });
       range.addEventListener('change', () => { buzz('l'); commit(); });
       upd();
-      // Вернуть число из Samsung Health после ручной правки
+      // Вернуть авто-число после ручной правки
       const backToHc = () => {
         watchPerfect(k, () => { const d = day(k); d.src = 'hc'; d.st = d.hc != null ? String(d.hc) : ''; });
         save(); renderAll(); buzz('m'); Sheet.close();
-        toast(d0.hc != null ? 'Шаги снова из Samsung Health: ' + fmtN(d0.hc) : 'Шаги снова из Samsung Health');
+        toast(d0.hc != null ? 'Шаги снова авто: ' + fmtN(d0.hc) : 'Шаги снова авто');
         hcSync(false);
       };
       function drawHc() {
         hcBox.innerHTML = ''; const d = day(k);
-        if (hcOn && d.src === 'hc') hcBox.appendChild(h('p', { class: 'mut', style: 'margin:0 0 6px;font-size:13px', text: 'Сейчас число из Samsung Health. Если поправишь вручную, будет твоё — вернуть Samsung Health можно здесь же.' }));
+        if (hcOn && d.src === 'hc') hcBox.appendChild(h('p', { class: 'mut', style: 'margin:0 0 6px;font-size:13px', text: 'Сейчас число авто. Если поправишь вручную, будет твоё — вернуть авто можно здесь же.' }));
         else if (hcOn && d.src === 'manual') hcBox.appendChild(h('div', { class: 'msg', style: 'margin:0 0 10px' },
-          'Сейчас твоё число' + (d.hc != null ? ', в Samsung Health — ' + fmtN(d.hc) : '') + '.',
-          h('button', { class: 'btn sec full', style: 'margin-top:10px;height:46px', onclick: backToHc }, '↺ Вернуть из Samsung Health')));
+          'Сейчас твоё число' + (d.hc != null ? ', авто — ' + fmtN(d.hc) : '') + '.',
+          h('button', { class: 'btn sec full', style: 'margin-top:10px;height:46px', onclick: backToHc }, '↺ Вернуть авто')));
       }
       drawHc();
       return h('div', null, sheetHead(k === tk() ? 'Шаги сегодня' : 'Шаги за ' + fmtLong(k)),
@@ -657,7 +777,7 @@ function renderHabits() {
     : 'Хороший день — когда выполнено от ' + need + ' из ' + all + ' привычек.';
 }
 
-/* Заметки на главной */
+/* Текст с «- » строками → абзацы и список (окно «Что нового») */
 function noteBody(text) {
   const out = []; let ul = null;
   String(text).split('\n').forEach((line) => {
@@ -666,17 +786,6 @@ function noteBody(text) {
     else if (line.trim()) { ul = null; out.push(h('p', { text: line })); }
   });
   return out;
-}
-const NOTE_IMG = ['img-walk', 'img-fruit', 'img-steps', 'img-more'];
-function renderPinned() {
-  const box = $('pinned'); box.innerHTML = '';
-  S.notes.filter((n) => n.pin).forEach((n, i) => {
-    const img = NOTE_IMG[i % NOTE_IMG.length];
-    // Нажатие по карточке открывает заметку: изменить текст, убрать с главной или удалить
-    const open = () => { buzz('l'); Sheet.open(viewNote(n)); };
-    if (i % 2 === 0) box.appendChild(h('div', { class: 'card photo pinned', onclick: open }, h('span', { class: 'pin-ed', text: '✎' }), h('div', { class: 'ph ' + img }), h('span', { class: 'label', text: n.title }), noteBody(n.text)));
-    else box.appendChild(h('div', { class: 'card pinned', onclick: open }, h('span', { class: 'pin-ed', text: '✎' }), h('div', { class: 'banner ' + img }), h('h2', { text: n.title }), noteBody(n.text)));
-  });
 }
 
 /* =================== Еда =================== */
@@ -750,18 +859,21 @@ function renderFood() {
   const box = $('meals'); box.innerHTML = '';
   const list = S.food[D] || [];
   const meals = MEALS.slice();
-  if (list.some((e) => e.meal === 'o')) meals.push({ id: 'o', t: 'Другое' });
-  // Все приёмы пищи — в одной карточке, разделы через тонкую линию
+  if (list.some((e) => e.meal === 'o')) meals.push({ id: 'o', t: 'Другое', c: '155,160,174' });
+  // Все приёмы пищи — в одной карточке; у каждого раздела своя цветная шапка и полоска слева от записей
   const diary = h('div', { class: 'card diary' });
   box.appendChild(diary);
   meals.forEach((m) => {
     const items = list.filter((e) => e.meal === m.id);
-    const kc = items.reduce((a, e) => a + e.k, 0);
-    const card = h('div', { class: 'msec' + (items.length ? '' : ' empty') },
+    const kc = items.reduce((a, e) => a + e.k, 0), pr = items.reduce((a, e) => a + e.p, 0);
+    const sub = items.length ? items.length + ' ' + plural(items.length, 'запись', 'записи', 'записей') + (pr ? ' · белок ' + Math.round(pr) + ' г' : '') : 'пока пусто';
+    const card = h('div', { class: 'msec' + (items.length ? '' : ' empty'), style: '--mc:' + (m.c || '155,160,174') },
       h('div', { class: 'msec-head' },
         h('span', { class: 'msec-ic', text: m.e || '🍽' }),
-        h('div', { class: 'msec-t' }, h('b', { text: m.t }), h('small', { text: kc ? fmtN(kc) + ' ккал' : 'пусто' })),
+        h('div', { class: 'msec-t' }, h('b', { text: m.t }), h('small', { text: sub })),
+        kc ? h('span', { class: 'msec-k', html: fmtN(kc) + ' <small>ккал</small>' }) : null,
         m.id !== 'o' ? h('button', { class: 'add-mini sm', 'aria-label': 'Добавить в ' + m.t, onclick: () => openAdd(m.id) }, icon(IC.plus)) : null));
+    const rows = h('div', { class: 'msec-list' });
     if (!items.length) {
       // Пусто — предложить повторить этот приём пищи из предыдущего дня
       const prevK = shift(D, -1), prev = (S.food[prevK] || []).filter((e) => e.meal === m.id);
@@ -779,7 +891,7 @@ function renderFood() {
     }
     items.forEach((e) => {
       const macro = [e.p ? 'Б ' + fmtG(e.p) : '', e.f ? 'Ж ' + fmtG(e.f) : '', e.c ? 'У ' + fmtG(e.c) : ''].filter(Boolean).join(' · ');
-      card.appendChild(h('div', { class: 'it' + (e.id === lastAdded ? ' new' : '') },
+      rows.appendChild(h('div', { class: 'it' + (e.id === lastAdded ? ' new' : '') },
         h('span', { class: 'n', onclick: () => openEdit(e) }, e.n, h('small', { text: amountText(e) + (macro ? ' · ' + macro : '') })),
         h('span', { class: 'k', html: fmtN(e.k) + ' <small>ккал</small>' }),
         h('button', { class: 'icon-btn', 'aria-label': 'Удалить', onclick: () => {
@@ -788,7 +900,8 @@ function renderFood() {
           toast('Удалено: ' + e.n, () => { list.splice(Math.min(i, list.length), 0, e); save(); renderAll(); });
         } }, icon(IC.x))));
     });
-    if (items.length >= 2 && m.id !== 'o') card.appendChild(h('button', { class: 'link-btn dish-save', onclick: () => Sheet.open(viewSaveDish(items, { b: 'Мой завтрак', l: 'Мой обед', d: 'Мой ужин', s: 'Мой перекус' }[m.id])) }, '★ Сохранить как блюдо'));
+    if (items.length) card.appendChild(rows);
+    if (items.length >= 2 && m.id !== 'o') rows.appendChild(h('button', { class: 'link-btn dish-save', onclick: () => Sheet.open(viewSaveDish(items, { b: 'Мой завтрак', l: 'Мой обед', d: 'Мой ужин', s: 'Мой перекус' }[m.id])) }, '★ Сохранить как блюдо'));
     diary.appendChild(card);
   });
   lastAdded = '';
@@ -1525,6 +1638,7 @@ function renderWeight() {
     m.innerHTML = '<div class="msg' + (w ? ' w' : '') + '">' + t + '</div>';
   }
   renderGoalCard();
+  { const wt = $('wTip'); wt.innerHTML = ''; append(wt, tipEl(tipWeight())); }
   { const lw0 = lastWeight(); $('wavgPill').textContent = lw0 ? 'сейчас ' + fmtG(lw0) + ' кг' : 'нет записей'; }
   renderWaistCard();
   [].forEach.call($('wRange').children, (x) => x.classList.toggle('on', +x.getAttribute('data-v') === S.cfg.wRange));
@@ -1907,9 +2021,9 @@ function renderProfile() {
   const remOn = S.rem.filter((r) => r.on).length;
   const themeName = { glass: 'Liquid Glass', dark: 'Тёмная', light: 'Светлая' }[S.cfg.theme];
   append(m, [
-    menuRow(MI.steps, 'Шаги из Samsung Health', S.cfg.health.on ? 'Подключено через Health Connect' : 'Не подключено', () => Sheet.open(viewHealth())),
+    menuRow(MI.steps, 'Авто: шаги и сон', S.cfg.health.on ? 'Samsung Health · подключено' : 'Samsung Health · не подключено', () => Sheet.open(viewHealth())),
     menuRow(MI.habits, 'Привычки дня', S.habits.length + ' ' + plural(S.habits.length, 'привычка', 'привычки', 'привычек'), () => Sheet.open(viewHabits())),
-    menuRow(MI.notes, 'Заметки', S.notes.length + ' ' + plural(S.notes.length, 'заметка', 'заметки', 'заметок'), () => Sheet.open(viewNotes())),
+    menuRow(MI.notes, 'Мои заметки', S.notes.length + ' ' + plural(S.notes.length, 'заметка', 'заметки', 'заметок'), () => Sheet.open(viewNotes())),
     menuRow(MI.bell, 'Напоминания', !S.cfg.notifOn ? 'Выключены' : remOn + ' ' + plural(remOn, 'включено', 'включено', 'включено'), () => Sheet.open(viewRems())),
     menuRow(MI.paint, 'Оформление', themeName, () => Sheet.open(viewLook())),
     menuRow(MI.data, 'Данные и резервная копия', 'Экспорт, импорт, перенос', () => Sheet.open(viewData())),
@@ -1930,15 +2044,31 @@ function viewHabits() {
     }
   };
 }
+// «Мои заметки» — всё в одном месте: свои заметки (не по дням) и ниже заметки дня за прошлые дни
 function viewNotes() {
+  const st = { all: false };
   return {
     render() {
-      const box = h('div', null, sheetHead('Заметки'),
-        h('p', { class: 'mut', style: 'margin:0 0 6px;font-size:14px', text: 'Отмеченные «на главной» видны большой карточкой на экране «Сегодня».' }));
-      S.notes.forEach((x) => box.appendChild(h('div', { class: 'li' },
-        h('div', { class: 't', onclick: () => Sheet.push(viewNote(x)) }, (x.pin ? '📌 ' : '') + (x.title || 'Без названия'), h('small', { text: x.text.replace(/\n/g, ' ').replace(/^[-•*]\s*/, '') || 'Пустая заметка' })),
-        h('button', { class: 'icon-btn', 'aria-label': 'Изменить', onclick: () => Sheet.push(viewNote(x)) }, icon(IC.edit)))));
-      box.appendChild(h('button', { class: 'add-line', onclick: () => Sheet.push(viewNote(null)) }, '+ Новая заметка'));
+      const box = h('div', null, sheetHead('Мои заметки'),
+        h('button', { class: 'btn full', style: 'margin-top:0', onclick: () => Sheet.push(viewNote(null)) }, '+ Новая заметка'));
+      if (!S.notes.length) box.appendChild(h('div', { class: 'empty', text: 'Здесь можно держать то, что не привязано к дню: план, правила, списки, мысли.' }));
+      const grid = h('div', { class: 'notes-grid' });
+      S.notes.forEach((x) => {
+        const body = x.text.replace(/^\s*[-•*]\s+/gm, '• ');
+        grid.appendChild(h('button', { class: 'note-card', onclick: () => { buzz('l'); Sheet.push(viewNote(x)); } },
+          x.title ? h('b', { text: x.title }) : null,
+          body ? h('span', { text: body }) : null));
+      });
+      box.appendChild(grid);
+      // Заметки дня: последние сверху, нажатие открывает этот день
+      const dks = Object.keys(S.days).filter((k) => S.days[k].note && S.days[k].note.trim()).sort().reverse();
+      if (dks.length) {
+        box.appendChild(h('div', { class: 'sec-t', text: 'Заметки по дням' }));
+        (st.all ? dks : dks.slice(0, 15)).forEach((k) => box.appendChild(h('button', { class: 'dnote-li', onclick: () => { buzz('l'); setDate(k); go(0); Sheet.close(); } },
+          h('small', { text: (k === tk() ? 'Сегодня' : fmtLong(k)) + ', ' + WD[parse(k).getDay()] }),
+          h('span', { text: S.days[k].note.trim() }))));
+        if (!st.all && dks.length > 15) box.appendChild(h('button', { class: 'btn sec full', onclick: () => { st.all = true; Sheet.show(); } }, 'Показать все (' + dks.length + ')'));
+      }
       return box;
     }
   };
@@ -1973,6 +2103,7 @@ function viewRems() {
 function viewLook() {
   return {
     render() {
+      const tips = h('button', { class: 'sw' + (S.cfg.tipsOn !== false ? ' on' : ''), 'aria-label': 'Советы', onclick: () => { S.cfg.tipsOn = S.cfg.tipsOn === false; tips.classList.toggle('on', S.cfg.tipsOn); save(); buzz('l'); renderAll(); } });
       const live = h('button', { class: 'sw' + (S.cfg.bgLive !== false ? ' on' : ''), 'aria-label': 'Живой фон', onclick: () => { S.cfg.bgLive = S.cfg.bgLive === false; live.classList.toggle('on', S.cfg.bgLive !== false); save(); buzz('l'); applyTheme(); } });
       const glassOpts = S.cfg.theme === 'glass' ? h('div', null,
         h('div', { class: 'sec-t', text: 'Фон Liquid Glass' }),
@@ -1982,7 +2113,9 @@ function viewLook() {
           h('button', { class: 'btn sec', onclick: resetBg }, 'Стандартные'))) : null;
       return h('div', null, sheetHead('Оформление'),
         seg([{ v: 'glass', t: 'Liquid Glass' }, { v: 'dark', t: 'Тёмная' }, { v: 'light', t: 'Светлая' }], S.cfg.theme, (v) => { S.cfg.theme = v; save(); applyTheme(); renderProfile(); Sheet.show(); }, 'seg3'),
-        glassOpts);
+        glassOpts,
+        h('div', { class: 'sec-t', text: 'Подсказки' }),
+        h('div', { class: 'chk-line' }, h('span', null, h('b', { style: 'font-weight:600', text: 'Советы в «Прогрессе»' }), h('small', { class: 'mut', style: 'display:block;font-size:12.5px', text: 'Короткая строка с 💡 под графиками' })), tips));
     }
   };
 }
@@ -2023,7 +2156,7 @@ function viewAbout() {
         h('ul', { class: 'credits nice' }, CREDITS.map((c) => h('li', null, c[0] + ': ', h('a', { href: c[2], onclick: (e) => { e.preventDefault(); openExternal(c[2]); } }, c[1])))),
         h('p', { class: 'credits', text: 'Фото: Pexels (Pexels License). Продукты по штрихкоду и поиск в интернете: Open Food Facts (ODbL). Встроенная база: средние значения из справочников. Шрифты Unbounded и Manrope (SIL OFL).' }),
         h('div', { class: 'sec-t', text: 'Конфиденциальность' }),
-        h('p', { class: 'mut', style: 'font-size:14px', text: 'Шаги и вес из Health Connect только читаются и показываются здесь. В интернет уходит лишь текст поиска продукта или штрихкод — в открытую базу Open Food Facts.' }));
+        h('p', { class: 'mut', style: 'font-size:14px', text: 'Шаги, сон и вес из Health Connect только читаются и показываются здесь. В интернет уходит лишь текст поиска продукта или штрихкод — в открытую базу Open Food Facts.' }));
     }
   };
 }
@@ -2058,20 +2191,18 @@ function moveItem(arr, x, d) {
   arr.splice(i, 1); arr.splice(j, 0, x); save(); renderAll(); buzz('l'); toast('Порядок изменён');
 }
 function viewNote(x) {
-  const st = { pin: x ? x.pin : false };
   return {
     render() {
-      const t = txtIn(x ? x.title : '', 'Например, Если сорвался');
-      const tx = h('textarea', { class: 'in note', placeholder: 'Текст. Строки, начинающиеся с «- », станут списком.' });
+      const t = txtIn(x ? x.title : '', 'Заголовок (можно без него)');
+      const tx = h('textarea', { class: 'in note', placeholder: 'Пиши что угодно. Строки, начинающиеся с «- », станут списком.' });
       tx.value = x ? x.text : '';
-      const sw = h('button', { class: 'sw' + (st.pin ? ' on' : ''), onclick: () => { st.pin = !st.pin; sw.classList.toggle('on', st.pin); } });
+      if (!x) setTimeout(() => tx.focus(), 300);
       return h('div', null, sheetHead(x ? 'Заметка' : 'Новая заметка'),
-        field('Заголовок', t), h('div', { style: 'height:12px' }), field('Текст', tx),
-        h('div', { class: 'chk-line' }, h('span', { style: 'font-weight:600', text: 'Показывать на главной' }), sw),
+        t, h('div', { style: 'height:10px' }), tx,
         h('button', { class: 'btn full', onclick: () => {
           const title = t.value.trim(), text = tx.value.trim();
           if (!title && !text) { toast('Заметка пустая'); return; }
-          if (x) Object.assign(x, { title: title, text: text, pin: st.pin }); else S.notes.push({ id: 'n' + uid(), title: title, text: text, pin: st.pin });
+          if (x) Object.assign(x, { title: title, text: text }); else S.notes.unshift({ id: 'n' + uid(), title: title, text: text });
           save(); renderAll(); closeOrPop(); buzz('m');
         } }, 'Сохранить'),
         x ? h('button', { class: 'btn danger-btn full', onclick: () => {
@@ -2105,7 +2236,7 @@ function viewRem(x) {
 }
 
 /* =================== Health Connect (Samsung Health и др.) =================== */
-let hcState = { avail: null, reason: '', busy: false, err: '' };
+let hcState = { avail: null, reason: '', busy: false, err: '', sleepOk: null };
 function healthBody() {
   const out = [];
   if (!P.Health) { out.push(h('div', { class: 'mut', style: 'font-size:14px', text: 'Подключение работает в приложении на телефоне.' })); return out; }
@@ -2116,24 +2247,25 @@ function healthBody() {
     out.push(h('div', { class: 'btns' },
       h('button', { class: 'btn', disabled: hcState.busy, onclick: () => hcSync(true) }, hcState.busy ? 'Обновляю…' : 'Обновить'),
       h('button', { class: 'btn sec', onclick: () => P.Health.openHealthConnectSettings().catch(() => {}) }, 'Разрешения')));
-    out.push(h('p', { class: 'mut', style: 'font-size:13px', text: 'Шаги за последние 2 недели обновляются сами при каждом открытии приложения. Вес с умных весов добавляется в дни, где ты не записал его вручную.' }));
+    if (hcState.sleepOk === false) out.push(h('div', { class: 'msg w' }, 'Нет доступа ко сну — поэтому сон не подтягивается.', h('button', { class: 'btn sec full', style: 'margin-top:10px;height:46px', onclick: hcAllowSleep }, 'Разрешить сон')));
+    out.push(h('p', { class: 'mut', style: 'font-size:13px', text: 'Шаги и сон за последние 2 недели обновляются сами при каждом открытии приложения. Вес с умных весов добавляется в дни, где ты не записал его вручную.' }));
     out.push(h('button', { class: 'link-btn', style: 'color:var(--mut)', onclick: () => {
-      if (!window.confirm('Отключить Health Connect? Уже загруженные шаги останутся.')) return;
+      if (!window.confirm('Отключить Health Connect? Уже загруженные шаги и сон останутся.')) return;
       S.cfg.health.on = false; save(); renderAll(); renderHealthCard();
     } }, 'Отключить'));
     return out;
   }
   out.push(
-    h('div', { class: 'mut', style: 'font-size:14px' }, 'Шаги (и вес с умных весов) будут подтягиваться сами. Samsung Health передаёт их через Health Connect — это встроенный в Android «склад» данных о здоровье.'),
+    h('div', { class: 'mut', style: 'font-size:14px' }, 'Шаги, сон (и вес с умных весов) будут подтягиваться сами. Samsung Health передаёт их через Health Connect — это встроенный в Android «склад» данных о здоровье.'),
     h('ol', { class: 'num', style: 'margin-top:10px' },
-      h('li', { text: 'Samsung Health → ☰ / ⋮ → Настройки → Health Connect → разреши передачу шагов и веса.' }),
-      h('li', { text: 'Здесь нажми «Подключить» и разреши «Мой план» читать шаги и вес.' })),
+      h('li', { text: 'Samsung Health → ☰ / ⋮ → Настройки → Health Connect → разреши передачу шагов, сна и веса.' }),
+      h('li', { text: 'Здесь нажми «Подключить» и разреши «Мой план» читать шаги, сон и вес.' })),
     hcState.avail === false ? h('div', { class: 'msg w' }, 'Health Connect не найден на телефоне. На Android 13 и старше его нужно установить из Google Play.', h('button', { class: 'btn sec full', onclick: () => openExternal('https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata') }, 'Открыть Google Play')) : null,
     hcState.err ? h('div', { class: 'msg w', text: hcState.err }) : null,
     h('button', { class: 'btn full', onclick: hcConnect }, 'Подключить'));
   return out;
 }
-function viewHealth() { return { kind: 'health', render: () => h('div', null, sheetHead('Шаги из Samsung Health'), healthBody()) }; }
+function viewHealth() { return { kind: 'health', render: () => h('div', null, sheetHead('Авто: шаги и сон'), healthBody()) }; }
 // Обновить всё, где показывается состояние Health Connect
 function renderHealthCard() {
   renderProfile();
@@ -2147,11 +2279,12 @@ async function hcConnect() {
     const av = await H.isAvailable();
     hcState.avail = !!av.available; hcState.reason = av.reason || '';
     if (!av.available) { renderHealthCard(); return; }
-    const r = await H.requestAuthorization({ read: ['steps', 'weight'], write: [] });
+    const r = await H.requestAuthorization({ read: HC_READ, write: [] });
     if (!r || !r.readAuthorized || r.readAuthorized.indexOf('steps') < 0) {
       hcState.err = 'Доступ к шагам не выдан. Нажми «Подключить» ещё раз и разреши чтение шагов.';
       renderHealthCard(); return;
     }
+    hcState.sleepOk = r.readAuthorized.indexOf('sleep') >= 0;
     S.cfg.health.on = true; save();
     toast('Health Connect подключён');
     await hcSync(true);
@@ -2159,6 +2292,17 @@ async function hcConnect() {
     hcState.err = 'Не получилось: ' + ((e && e.message) || e);
     renderHealthCard();
   }
+}
+// Подключились раньше, когда сна ещё не было: попросить только недостающее разрешение
+async function hcAllowSleep(e) {
+  if (e && e.stopPropagation) e.stopPropagation();
+  const H = P.Health; if (!H) return;
+  try {
+    const r = await H.requestAuthorization({ read: HC_READ, write: [] });
+    hcState.sleepOk = !!(r && r.readAuthorized && r.readAuthorized.indexOf('sleep') >= 0);
+    if (!hcState.sleepOk) { toast('Доступ ко сну не выдан'); renderAll(); renderHealthCard(); return; }
+    await hcSync(true);
+  } catch (err) { toast('Не получилось: ' + ((err && err.message) || err)); }
 }
 // Плагин мог бы «зависнуть» навсегда — ограничиваем время ожидания
 function withTimeout(pr, ms) { return Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error('Health Connect не ответил')), ms))]); }
@@ -2189,10 +2333,11 @@ async function hcSync(manual) {
         if (!S.weights[k] && !S.cfg.health.skipW[k] && v >= 30 && v <= 300) { watchPerfect(k, () => { S.weights[k] = r1(v); }); changed = true; }
       });
     } catch (e) {}
+    if (await hcSleep(H)) changed = true;
     S.cfg.health.last = Date.now(); hcState.err = '';
     save();
     if (changed) renderAll();
-    if (manual) { buzz('ok'); toast(changed ? 'Шаги обновлены' : 'Новых данных нет'); }
+    if (manual) { buzz('ok'); toast(changed ? 'Данные обновлены' : 'Новых данных нет'); }
   } catch (e) {
     hcState.err = 'Не удалось прочитать шаги: ' + ((e && e.message) || e) + '. Проверь разрешения.';
   } finally {
@@ -2200,6 +2345,54 @@ async function hcSync(manual) {
   }
   renderHealthCard();
   if (hcAgain) { hcAgain = false; hcSync(true); }
+}
+const HC_READ = ['steps', 'weight', 'sleep'];
+const hhmm = (d) => pad(d.getHours()) + ':' + pad(d.getMinutes());
+function sameSleep(a, b) {
+  if (!a || !b || a.m !== b.m || a.b !== b.b || a.e !== b.e) return false;
+  const x = a.st || {}, y = b.st || {};
+  return SLEEP_ST.every((k) => (x[k] || 0) === (y[k] || 0));
+}
+// Сон из Health Connect за 2 недели. Сессия относится ко дню, когда проснулся.
+// Минуты сна — сумма стадий без пробуждений (если стадий нет — вся сессия). Несколько сессий за день (дневной сон) складываются,
+// время «лёг → встал» берётся у самой длинной. Своё (ручное) значение не трогаем, только запоминаем авто рядом.
+async function hcSleep(H) {
+  try {
+    const a = await withTimeout(H.checkAuthorization({ read: ['sleep'], write: [] }), 10000);
+    hcState.sleepOk = !!(a && a.readAuthorized && a.readAuthorized.indexOf('sleep') >= 0);
+  } catch (e) { hcState.sleepOk = null; } // проверить не вышло — пробуем прочитать
+  if (hcState.sleepOk === false) return false;
+  let r;
+  try {
+    r = await withTimeout(H.readSamples({ dataType: 'sleep', startDate: parse(shift(tk(), -14)).toISOString(), endDate: new Date().toISOString(), limit: 300 }), 20000);
+    hcState.sleepOk = true;
+  } catch (e) { hcState.sleepOk = false; return false; }
+  const by = {}, MAP = { deep: 'd', light: 'l', rem: 'r', asleep: 's', awake: 'w', inBed: 'w' };
+  (r && r.samples || []).forEach((smp) => {
+    const st = new Date(smp.startDate), en = new Date(smp.endDate);
+    if (!(en > st)) return;
+    const k = dk(en), g = by[k] || (by[k] = { m: 0, len: 0, main: null, st: {}, stages: false });
+    let asleep = (en - st) / 60000;
+    if (smp.stages && smp.stages.length) {
+      let sum = 0;
+      smp.stages.forEach((x) => { const key = MAP[x.stage], m = +x.durationMinutes || 0; if (!key || !(m > 0)) return; g.stages = true; g.st[key] = (g.st[key] || 0) + m; if (key !== 'w') sum += m; });
+      if (sum > 0) asleep = sum;
+    }
+    g.m += asleep;
+    if (asleep > g.len) { g.len = asleep; g.main = [st, en]; }
+  });
+  let changed = false;
+  Object.keys(by).forEach((k) => {
+    const g = by[k];
+    const rec = normSleepRec({ m: g.m, b: hhmm(g.main[0]), e: hhmm(g.main[1]), st: g.stages ? g.st : null });
+    if (!rec || rec.m < 10) return;
+    const cur = S.sleep[k];
+    if (cur && sameSleep(cur.hc, rec)) return;
+    if (cur && cur.src === 'manual') cur.hc = rec;
+    else S.sleep[k] = Object.assign({ src: 'hc', hc: rec }, rec);
+    changed = true;
+  });
+  return changed;
 }
 
 /* =================== Уведомления =================== */
@@ -2335,7 +2528,7 @@ function onboarding() {
       append(inn, [
         h('div', { class: 'onb-hero', style: 'background-image:url(img/hero-today.webp)' }),
         h('h1', { text: 'Мой план' }),
-        h('p', { text: 'Калории и БЖУ, шаги из Samsung Health, вес, вода и привычки — в одном месте. Настроим цели за минуту.' }),
+        h('p', { text: 'Калории и БЖУ, шаги и сон (авто из Samsung Health), вес, вода и привычки — в одном месте. Настроим цели за минуту.' }),
         h('div', { class: 'onb-foot' },
           h('button', { class: 'btn full', style: 'margin:0', onclick: () => { step = 1; draw(); } }, 'Настроить'),
           h('button', { class: 'btn sec full', style: 'margin:0', onclick: () => { $('imFile').click(); } }, 'Восстановить из копии'),
@@ -2518,7 +2711,7 @@ function niceStep(max, ticks) {
 }
 const shortN = (v) => (v >= 10000 ? fmtG(Math.round(v / 100) / 10) + 'к' : fmtN(v));
 // Столбчатый график по дням.
-// o = { lo, hi, line, lineLabel, bandLabel, unit, cls(v) → 'ok'|'warn'|'low' }
+// o = { lo, hi, line, lineLabel, bandLabel, unit, cls(v) → 'ok'|'warn'|'low', fmt(v) — подписи чисел, tip(v) — текст подсказки, step — шаг шкалы }
 // Числа над столбиками — для недели; для месяца — подсказка по нажатию.
 function barChart(days, vals, o) {
   const wrap = h('div', { class: 'bars' });
@@ -2526,7 +2719,8 @@ function barChart(days, vals, o) {
   // справа — отдельное поле под подпись цели, чтобы она не закрывала столбики
   const L = 38, R = o.line || (o.lo && o.hi) ? 50 : 4, T = few ? 22 : 12, B = 22, iw = W - L - R, ih = H - T - B;
   const top0 = Math.max(o.hi || 0, o.line || 0, ...vals) * 1.08 || 1;
-  const st = niceStep(top0, 3), mx = Math.ceil(top0 / st) * st;
+  const F = o.fmt || shortN;
+  const st = o.step || niceStep(top0, 3), mx = Math.ceil(top0 / st) * st;
   const y = (v) => T + (1 - v / mx) * ih;
   const step = iw / n, bw = Math.max(4, Math.min(30, step * 0.62));
   const cx = (i) => L + i * step + step / 2;
@@ -2535,7 +2729,7 @@ function barChart(days, vals, o) {
   for (let v = 0; v <= mx + 0.001; v += st) {
     const yy = y(v).toFixed(1);
     svg += '<line class="gridl" x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '"/>';
-    svg += '<text class="ylab" x="' + (L - 6) + '" y="' + (+yy + 3.5) + '" text-anchor="end">' + shortN(v) + '</text>';
+    svg += '<text class="ylab" x="' + (L - 6) + '" y="' + (+yy + 3.5) + '" text-anchor="end">' + F(v) + '</text>';
   }
   if (o.lo && o.hi) {
     svg += '<rect class="band" x="' + L + '" y="' + y(o.hi).toFixed(1) + '" width="' + iw + '" height="' + (y(o.lo) - y(o.hi)).toFixed(1) + '" rx="6"/>';
@@ -2544,7 +2738,7 @@ function barChart(days, vals, o) {
     const v = vals[i], x = cx(i) - bw / 2;
     if (v > 0) {
       svg += '<rect class="b ' + o.cls(v) + (k === D ? ' sel' : '') + '" x="' + x.toFixed(1) + '" y="' + y(v).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(2, H - B - y(v)).toFixed(1) + '" rx="' + Math.min(6, bw / 2).toFixed(1) + '"/>';
-      if (few) svg += '<text class="vlab" x="' + cx(i).toFixed(1) + '" y="' + (y(v) - 5).toFixed(1) + '" text-anchor="middle">' + shortN(v) + '</text>';
+      if (few) svg += '<text class="vlab" x="' + cx(i).toFixed(1) + '" y="' + (y(v) - 5).toFixed(1) + '" text-anchor="middle">' + F(v) + '</text>';
     } else svg += '<rect class="b none" x="' + x.toFixed(1) + '" y="' + (H - B - 3) + '" width="' + bw.toFixed(1) + '" height="3" rx="1.5"/>';
     const d = parse(k), lbl = few ? WDS[d.getDay()] : (d.getDate() === 1 || i === n - 1 || (n - 1 - i) % 5 === 0 ? String(d.getDate()) : '');
     if (lbl) svg += '<text class="xl' + (k === tk() ? ' today' : '') + '" x="' + cx(i).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">' + lbl + '</text>';
@@ -2556,7 +2750,7 @@ function barChart(days, vals, o) {
     // подпись в правом поле: «цель» / число
     const gx = W - R + 8;
     svg += '<text class="gtag" x="' + gx + '" y="' + (ly - 3).toFixed(1) + '">' + (o.lineWord || 'цель') + '</text>';
-    svg += '<text class="gval" x="' + gx + '" y="' + (ly + 10).toFixed(1) + '">' + shortN(o.line) + '</text>';
+    svg += '<text class="gval" x="' + gx + '" y="' + (ly + 10).toFixed(1) + '">' + F(o.line) + '</text>';
   }
   if (o.lo && o.hi) {
     // границы нормы: тонкие линии и числа справа
@@ -2579,7 +2773,7 @@ function barChart(days, vals, o) {
     const k = days[i], d = parse(k);
     buzz('l');
     tip.innerHTML = '';
-    append(tip, [h('b', { text: (vals[i] ? fmtN(vals[i]) : '—') + (o.unit ? ' ' + o.unit : '') }),
+    append(tip, [h('b', { text: !vals[i] ? '—' : o.tip ? o.tip(vals[i]) : fmtN(vals[i]) + (o.unit ? ' ' + o.unit : '') }),
       h('span', { text: WDS[d.getDay()] + ', ' + fmtLong(k) }),
       h('button', { onclick: (ev) => { ev.stopPropagation(); setDate(k); go(0); }, text: 'Открыть день →' })]);
     tip.classList.remove('hide');
@@ -2603,6 +2797,87 @@ function showPTab(i) {
   if (i === 1) { chartSig = ''; renderChart(); }
 }
 
+/* ---------- Советы: одна неброская строка под карточкой, по твоим же данным. Выключаются в «Оформлении» ---------- */
+function tipEl(text) {
+  if (!text || S.cfg.tipsOn === false) return null;
+  return h('div', { class: 'tip' }, h('span', { class: 'tip-i', text: '💡' }), h('span', { text: text }));
+}
+const avgOf = (a) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0);
+function tipKcal(days, logged, lt, avgK) {
+  const g = S.goals;
+  if (logged.length < 3) return 'Даже примерная запись лучше пропуска: пропущенные дни обычно самые калорийные.';
+  // выходные против будней
+  const we = logged.filter((k) => [0, 6].indexOf(parse(k).getDay()) >= 0).map((k) => totals(k).k);
+  const wd = logged.filter((k) => [0, 6].indexOf(parse(k).getDay()) < 0).map((k) => totals(k).k);
+  if (we.length && wd.length >= 2 && avgOf(we) - avgOf(wd) > 250) return 'В выходные ты ешь в среднем на ' + fmtN(avgOf(we) - avgOf(wd)) + ' ккал больше, чем в будни. Помогает заранее решить, где будет «свободный» приём пищи.';
+  if (logged.length < days.length * 0.6) return 'Записано ' + logged.length + ' из ' + days.length + ' дней. Пропуски мешают увидеть картину — запиши хотя бы примерно.';
+  // вечер против утра
+  let eve = 0, all = 0;
+  logged.forEach((k) => (S.food[k] || []).forEach((e) => { all += e.k; if (e.meal === 'd' || e.meal === 's') eve += e.k; }));
+  if (all && eve / all > 0.55) return 'Ужин и перекусы — ' + Math.round(eve / all * 100) + '% калорий. Плотный завтрак с белком обычно убирает вечерний голод.';
+  if (avgK > g.kMax) return 'В среднем выше нормы на ' + fmtN(avgK - g.kMax) + ' ккал. Проще всего срезать напитки, соусы и перекусы «на ходу».';
+  if (avgK < g.kMin) return 'В среднем ниже нормы — слишком жёсткий дефицит тяжело держать и он чаще ведёт к срывам.';
+  return 'Калории держатся в норме — это главное. Скачки в отдельные дни не страшны, важна неделя целиком.';
+}
+function tipProt(lt, avgP) {
+  const g = S.goals;
+  if (lt.length < 2) return null;
+  if (avgP < g.pMin) return 'Не хватает ≈ ' + Math.round(g.pMin - avgP) + ' г белка в день. Это, например, 150 г творога, 2 яйца или 100 г курицы.';
+  return 'Белок в норме: он дольше держит сытость и сохраняет мышцы, пока худеешь.';
+}
+function tipSteps(stDays, avgSt, stOk) {
+  const g = S.goals;
+  if (!stDays.length) return 'Шаги проще набирать кусками: 10 минут ходьбы после каждой еды — это ещё ≈ 3 000 шагов.';
+  if (g.stMin && avgSt < g.stMin) { const lack = g.stMin - avgSt; return 'До цели в среднем не хватает ' + fmtN(lack) + ' шагов — это ≈ ' + Math.max(5, Math.round(lack / 100 / 5) * 5) + ' минут ходьбы. Пройдись после обеда или выйди на остановку раньше.'; }
+  if (stOk >= stDays.length * 0.8) return 'Цель по шагам держится стабильно. Если легко — подними её на 1 000.';
+  return 'В среднем цель выполнена, но есть провальные дни. Вечерняя прогулка на 15 минут их подстрахует.';
+}
+function tipHabits(r) {
+  if (!S.habits.length) return null;
+  if (r < 0.5 && S.habits.length > 4) return 'Выполняется меньше половины привычек. Оставь 3–4 главные — лучше меньше, но каждый день.';
+  if (r >= 0.8) return 'Привычки держатся. Можно добавить одну новую — по одной за раз.';
+  return 'Привязывай привычку к тому, что уже делаешь: «после кофе — вес», «после ужина — план еды на завтра».';
+}
+function tipWeight() {
+  const ks = sorted(S.weights), from14 = shift(tk(), -13), last14 = ks.filter((k) => k >= from14);
+  if (ks.length < 2) return null;
+  if (last14.length < 7) return 'Взвешивайся каждое утро, после туалета и до еды: чем больше точек, тем честнее среднее за 7 дней.';
+  const w7 = ks.filter((k) => k >= shift(tk(), -6)).map((k) => S.weights[k]);
+  if (w7.length >= 3 && Math.max(...w7) - Math.min(...w7) >= 1.2) return 'За неделю вес прыгал на ' + fmtG(Math.max(...w7) - Math.min(...w7)) + ' кг — это вода и соль, а не жир. Смотри на толстую линию среднего.';
+  return 'Скачки на 0,5–1 кг за день — нормально: солёный ужин или тренировка задерживают воду. Решения принимай по среднему за 2–3 недели.';
+}
+// Время отхода ко сну в минутах «от полудня», чтобы 23:30 и 00:30 были рядом
+const bedMin = (b) => (toMin(b) - 720 + 1440) % 1440;
+function tipSleep(days, slDays, avgSl, slGoal) {
+  if (!slDays.length) return 'Сон влияет на аппетит: после короткой ночи сильнее тянет на сладкое и перекусы.';
+  // короткие ночи и калории в тот же день
+  const shortK = [], okK = [];
+  days.forEach((k) => { const x = sleepOf(k); if (!x || !(S.food[k] || []).length) return; (x.m < 420 ? shortK : okK).push(totals(k).k); });
+  if (shortK.length >= 2 && okK.length >= 2 && avgOf(shortK) - avgOf(okK) >= 150) return 'После ночей короче 7 часов ты ешь в среднем на ' + fmtN(avgOf(shortK) - avgOf(okK)) + ' ккал больше. Сон — тоже часть плана.';
+  if (avgSl < 420) return 'В среднем меньше 7 часов. Ложиться на 20–30 минут раньше обычно проще, чем вставать позже.';
+  const beds = days.map(sleepOf).filter((x) => x && x.b).map((x) => bedMin(x.b));
+  if (beds.length >= 4) {
+    const m = avgOf(beds), sd = Math.sqrt(avgOf(beds.map((v) => (v - m) * (v - m))));
+    if (sd > 60) return 'Время отхода ко сну гуляет на ±' + Math.round(sd / 15) * 15 + ' минут. Постоянный режим, даже в выходные, улучшает и сон, и аппетит.';
+  }
+  if (avgSl < slGoal - 15) return 'До твоей нормы не хватает ≈ ' + fmtDur(slGoal - avgSl) + ' в среднем. Попробуй убрать экран за 30 минут до сна.';
+  return 'Сон в норме — это помогает держать аппетит и вес под контролем.';
+}
+function renderSleepStat(days, slv, slDays, avgSl, slGoal) {
+  const c = $('sleepStat'); if (!c) return;
+  c.innerHTML = '';
+  const n = days.length, okN = slv.filter((v) => v >= slGoal).length;
+  const beds = days.map(sleepOf).filter((x) => x && x.b).map((x) => bedMin(x.b));
+  const bedAvg = beds.length ? (Math.round(avgOf(beds) / 5) * 5 + 720) % 1440 : null;
+  append(c, [
+    h('div', { class: 'card-head' }, h('h2', { text: 'Сон по дням' }), h('span', { class: 'pill', text: slDays.length ? '≈ ' + fmtDur(avgSl) : 'нет данных' })),
+    barChart(days, slv.map((v) => v / 60), { line: slGoal / 60, lineWord: 'норма', step: 2, fmt: fmtG, tip: (v) => fmtDur(v * 60), cls: (v) => (v * 60 >= slGoal ? 'ok' : 'low') }),
+    legend([['ok', 'норма'], ['low', 'меньше'], ['goal', 'норма ' + fmtDur(slGoal)]]),
+    h('p', { class: 'mut hint2', text: slDays.length ? 'Норма выполнена ' + okN + ' из ' + n + ' ' + plural(n, 'ночи', 'ночей', 'ночей') + (bedAvg !== null ? ' · ложишься в среднем в ' + pad(Math.floor(bedAvg / 60)) + ':' + pad(bedAvg % 60) : '') + '.' : 'Сон записывается на главной: карточка «Сон». Или подключи Samsung Health — он будет подтягиваться сам.' }),
+    tipEl(tipSleep(days, slDays, avgSl, slGoal))
+  ]);
+}
+
 function renderStats() {
   if (cur !== 2) return; // графики меряют ширину экрана — рисуем, только когда вкладка видна
   const n = S.cfg.pRange || 7, days = periodDays(n), g = S.goals;
@@ -2617,6 +2892,8 @@ function renderStats() {
   const wk = days.filter((k) => S.weights[k]);
   const wCh = wk.length >= 2 ? S.weights[wk[wk.length - 1]] - S.weights[wk[0]] : null;
   const habPct = S.habits.length ? Math.round(days.reduce((a, k) => a + doneCount(k), 0) / (days.length * S.habits.length) * 100) : 0;
+  const slv = days.map((k) => { const x = sleepOf(k); return x ? x.m : 0; }), slDays = slv.filter((v) => v > 0);
+  const avgSl = slDays.length ? slDays.reduce((a, v) => a + v, 0) / slDays.length : 0, slGoal = S.cfg.sleepGoal || 480;
   const per = n === 7 ? 'за неделю' : 'за месяц';
   const kv = (k, v, sub, cls) => h('div', null, h('span', null, k, sub ? h('small', { text: sub }) : null), h('b', { class: cls || '', text: v }));
 
@@ -2642,8 +2919,9 @@ function renderStats() {
       kv('Белок в среднем', lt.length ? Math.round(avgP) + ' г' : '—', 'цель от ' + g.pMin + ' г', lt.length && avgP >= g.pMin ? 'good' : ''),
       kv('Шаги в среднем', stDays.length ? fmtN(avgSt) : '—', 'цель ' + fmtN(g.stMin), stDays.length && avgSt >= g.stMin ? 'good' : ''),
       kv('Вес', wCh === null ? '—' : (wCh > 0 ? '+' : wCh < 0 ? '−' : '') + fmt1(Math.abs(wCh)) + ' кг', per, wCh !== null && ((weightMode() === 'lose' && wCh < 0) || (weightMode() === 'gain' && wCh > 0)) ? 'good' : ''),
-      kv('Привычки', S.habits.length ? habPct + '%' : '—', 'выполнено ' + per, habPct >= 80 ? 'good' : '')),
-    h('div', { class: 'msg', style: 'margin-top:12px', text: tip })
+      kv('Привычки', S.habits.length ? habPct + '%' : '—', 'выполнено ' + per, habPct >= 80 ? 'good' : ''),
+      slDays.length ? kv('Сон в среднем', fmtDur(avgSl), 'норма ' + fmtDur(slGoal), avgSl >= slGoal - 15 ? 'good' : '') : null),
+    tipEl(tip)
   ]);
   const ss = $('sumStreak'); ss.innerHTML = '';
   const as = actStreak(), ab = actBest();
@@ -2658,13 +2936,15 @@ function renderStats() {
     h('div', { class: 'card-head' }, h('h2', { text: 'Калории по дням' }), h('span', { class: 'pill', text: lt.length ? '≈ ' + fmtN(avgK) + ' в день' : 'нет записей' })),
     barChart(days, tots.map((t) => t.k), { lo: g.kMin, hi: g.kMax, bandLabel: 'норма', unit: 'ккал', cls: (v) => (v > g.kMax ? 'warn' : v >= g.kMin ? 'ok' : 'low') }),
     legend([['band', 'норма ' + fmtN(g.kMin) + '–' + fmtN(g.kMax)], ['ok', 'в норме'], ['low', 'меньше'], ['warn', 'больше']]),
-    h('p', { class: 'mut hint2', text: 'Цель на день — ' + fmtN(g.kcal) + ' ккал, всё в зелёной полосе засчитывается. Нажми на столбик — покажу число и дату.' })
+    h('p', { class: 'mut hint2', text: 'Цель на день — ' + fmtN(g.kcal) + ' ккал, всё в зелёной полосе засчитывается. Нажми на столбик — покажу число и дату.' }),
+    tipEl(tipKcal(days, logged, lt, avgK))
   ]);
   const pc = $('protCard'); pc.innerHTML = '';
   append(pc, [
     h('div', { class: 'card-head' }, h('h2', { text: 'Белок по дням' }), h('span', { class: 'pill', text: lt.length ? '≈ ' + Math.round(avgP) + ' г в день' : 'нет записей' })),
     barChart(days, tots.map((t) => Math.round(t.p)), { line: g.pMin, lineWord: 'норма', unit: 'г белка', cls: (v) => (v >= g.pMin ? 'ok' : 'low') }),
-    legend([['ok', 'норма'], ['low', 'меньше нормы'], ['goal', 'от ' + g.pMin + ' г']])
+    legend([['ok', 'норма'], ['low', 'меньше нормы'], ['goal', 'от ' + g.pMin + ' г']]),
+    tipEl(tipProt(lt, avgP))
   ]);
 
   // ---- Активность
@@ -2673,8 +2953,10 @@ function renderStats() {
     h('div', { class: 'card-head' }, h('h2', { text: 'Шаги по дням' }), h('span', { class: 'pill', text: stDays.length ? '≈ ' + fmtN(avgSt) + ' в день' : 'нет данных' })),
     barChart(days, stv, { line: g.stMin, lineWord: 'цель', unit: 'шагов', cls: (v) => (v >= g.stMin ? 'ok' : 'low') }),
     legend([['ok', 'цель выполнена'], ['low', 'меньше'], ['goal', 'цель ' + fmtN(g.stMin)]]),
-    h('p', { class: 'mut hint2', text: 'Цель выполнена ' + stOk + ' из ' + n + ' ' + plural(n, 'дня', 'дней', 'дней') + '.' })
+    h('p', { class: 'mut hint2', text: 'Цель выполнена ' + stOk + ' из ' + n + ' ' + plural(n, 'дня', 'дней', 'дней') + '.' }),
+    tipEl(tipSteps(stDays, avgSt, stOk))
   ]);
+  renderSleepStat(days, slv, slDays, avgSl, slGoal);
   const hc = $('habCard'); hc.innerHTML = '';
   hc.appendChild(h('div', { class: 'card-head' }, h('h2', { text: 'Привычки за 5 недель' })));
   if (!S.habits.length) { hc.appendChild(h('div', { class: 'empty', text: 'Добавь привычки в «Профиле».' })); return; }
@@ -2697,7 +2979,8 @@ function renderStats() {
     h('div', { class: 'heat-leg' }, h('i', { class: 'h0' }), 'ничего', h('i', { class: 'h1' }), 'часть', h('i', { class: 'h2' }), 'все привычки'),
     h('div', { class: 'kv', style: 'margin-top:12px' },
       kv('Выполнено в среднем', Math.round(cnt ? sum / cnt * 100 : 0) + '%', 'за 5 недель'),
-      kv('Идеальных дней', String(perfect), 'все привычки за день'))]);
+      kv('Идеальных дней', String(perfect), 'все привычки за день')),
+    tipEl(tipHabits(cnt ? sum / cnt : 0))]);
 }
 
 /* ---------- График веса: точки, среднее за 7 дней, цель ---------- */
@@ -2871,13 +3154,25 @@ function viewDish(d, meal, manage, isNew) {
 }
 
 /* =================== Серия активности (как в Duolingo) =================== */
-// Активный день — когда ты что-то записал сам. Шаги из Health Connect не считаются: это не твоё действие.
-function activeDay(k) {
+// Есть ли за день что-то, записанное самим (авто-шаги и авто-сон из Health Connect не считаются: это не твоё действие)
+function dayHasEntries(k) {
   if ((S.food[k] || []).length) return true;
   if (S.weights[k] || S.waist[k]) return true;
+  if (S.sleep[k] && S.sleep[k].src === 'manual') return true;
   const d = S.days[k];
   if (!d) return false;
   return d.w > 0 || (d.src === 'manual' && +d.st > 0) || !!(d.note && d.note.trim()) || Object.keys(d.h || {}).length > 0;
+}
+// Журнал серии: при каждом сохранении отмечаем только СЕГОДНЯШНИЙ день. Запись задним числом
+// (например, вчерашний ужин, добавленный сегодня) меняет данные вчера, но не журнал — серию она не продлевает.
+function markAct() {
+  const t = tk();
+  if (dayHasEntries(t)) S.act[t] = 1; else delete S.act[t];
+}
+// Активный день для серии. Дни до обновления (actSince) журнала не имеют — для них по-старому, по данным дня.
+function activeDay(k) {
+  if (k === tk() || k < (S.cfg.actSince || '0000')) return dayHasEntries(k);
+  return !!S.act[k];
 }
 // Текущая серия: если сегодня уже активен — считаем с сегодня, иначе со вчера (серия жива до полуночи)
 function actStreak() {
@@ -2887,7 +3182,7 @@ function actStreak() {
   return { n: n, today: on };
 }
 function actBest() {
-  const ks = [].concat(Object.keys(S.food), Object.keys(S.weights), Object.keys(S.waist), Object.keys(S.days)).sort();
+  const ks = [].concat(Object.keys(S.food), Object.keys(S.weights), Object.keys(S.waist), Object.keys(S.days), Object.keys(S.act), Object.keys(S.sleep)).sort();
   if (!ks.length) return 0;
   let best = 0, run = 0, k = ks[0];
   const end = tk();
@@ -2960,8 +3255,8 @@ function viewStreak() {
         h('div', { class: 'mut', style: 'font-size:13px;margin-top:6px', text: 'Осталось ' + (next - s.n) + ' ' + dniWord(next - s.n) + ' · лучшая серия ' + best + ' ' + dniWord(best) }),
         h('div', { class: 'sec-t', text: MONTHS[now.getMonth()] + ' · активных дней ' + daysThisMonth }), cal,
         h('div', { class: 'sec-t', text: 'Что засчитывает день' }),
-        h('div', { class: 'counts' }, ['🍽 еда', '⚖️ вес или талия', '💧 вода', '✓ привычка', '👟 шаги вручную', '✎ заметка дня'].map((t) => h('span', { text: t }))),
-        h('p', { class: 'mut', style: 'font-size:13px', text: 'Шаги из Samsung Health день не засчитывают — нужно что-то отметить самому. Напоминание о серии: «Профиль» → «Напоминания».' }));
+        h('div', { class: 'counts' }, ['🍽 еда', '⚖️ вес или талия', '💧 вода', '✓ привычка', '👟 шаги вручную', '😴 сон вручную', '✎ заметка дня'].map((t) => h('span', { text: t }))),
+        h('p', { class: 'mut', style: 'font-size:13px', text: 'День засчитывается, только если записать что-то в тот же день: записи задним числом серию не продлевают. Авто-шаги и авто-сон тоже не считаются — нужно отметить что-то самому. Напоминание о серии: «Профиль» → «Напоминания».' }));
     }
   };
 }
@@ -3277,6 +3572,7 @@ async function boot() {
   }
   if (had && (!raw || raw.indexOf('"v":2') < 0)) save(); // сохранить в новом формате
   actTodayKnown = activeDay(tk());
+  if (dayHasEntries(tk()) && !S.act[tk()]) save(); // сегодняшние записи — в журнал серии сразу
   if (!S.onb) onboarding();
   else setupNotif(false);
   hcSync(false);

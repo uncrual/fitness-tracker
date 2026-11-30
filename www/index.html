@@ -91,8 +91,11 @@
       <div class="bar big"><i id="sb"></i><em id="sbMark"></em></div>
       <div class="st-status" id="stGoal"></div>
       <div class="week" id="week"></div>
-      <button class="link-btn hide" id="stConnect">Подключить шаги из Samsung Health →</button>
+      <button class="link-btn hide" id="stConnect">Считать шаги автоматически →</button>
     </div>
+
+    <!-- Сон за ночь (по дню пробуждения): авто из Health Connect или вручную (app.js → renderSleep) -->
+    <div class="card sleep-card" id="sleepCard"></div>
 
     <div class="card" id="waterCard">
       <div class="card-head"><h2>Вода</h2><span class="pill" id="waterTxt"></span></div>
@@ -109,8 +112,8 @@
       </div>
     </div>
 
+    <!-- Заметка дня; все свои заметки — в «Мои заметки» (одна шторка) -->
     <div class="card" id="notesToday"></div>
-    <div id="pinned"></div>
   </div>
 </section>
 
@@ -143,7 +146,7 @@
     <div class="hero-in">
       <div class="eyebrow">Статистика</div>
       <h1>Прогресс</h1>
-      <div class="hero-sub">Вес, калории, шаги и привычки</div>
+      <div class="hero-sub">Вес, калории, шаги, сон и привычки</div>
     </div>
   </header>
   <div class="wrap">
@@ -182,6 +185,7 @@
         </div>
         <div class="mut" id="wprev" style="margin-top:8px;font-size:14px"></div>
         <div id="wmsg"></div>
+        <div id="wTip"></div>
       </div>
       <div class="card" id="waistCard"></div>
     </div>
@@ -191,6 +195,7 @@
     </div>
     <div class="pp" data-pp="3">
       <div class="card" id="stepsCard"></div>
+      <div class="card" id="sleepStat"></div>
       <div class="card" id="habCard"></div>
     </div>
   </div>

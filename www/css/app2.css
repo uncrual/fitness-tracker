@@ -158,9 +158,8 @@ textarea.in.note{height:160px;font-size:15px;line-height:1.5}
 .star:active svg{transform:scale(.85)}
 .src.fav{background:rgba(255,197,61,.18);color:#FFC53D}
 
-/* Заметки на главной */
+/* Заметка дня на главной и кнопка «Мои заметки» */
 textarea.in.dnote{height:96px;font-size:15px;line-height:1.45}
-.notes-list{margin-top:8px}
 .saved-mark{font-size:12px;color:var(--mut);font-weight:700;min-height:16px;margin-top:4px}
 
 /* ===== Профиль: шапка и меню ===== */
@@ -238,11 +237,6 @@ body.typing .tabbar{transform:translateY(140%);opacity:0;pointer-events:none}
 .tabbar{transition:transform .25s var(--ease),opacity .2s}
 .chk.auto .t::after{content:" · авто";color:var(--mut2);font-size:12px;font-weight:700}
 
-/* Закреплённые заметки на главной: нажимаются, как кнопка */
-.card.pinned{cursor:pointer;transition:transform .14s var(--ease)}
-.card.pinned:active{transform:scale(.98)}
-.card.pinned .pin-ed{position:absolute;right:16px;top:14px;font-size:14px;color:var(--mut2);z-index:2}
-.card.photo.pinned .pin-ed{color:rgba(255,255,255,.8)}
 
 /* ===== Прогресс: ввод замеров и история ===== */
 .qa-t{background:linear-gradient(135deg,#22C3B5 0%,#2E8BFF 100%)}
@@ -486,22 +480,29 @@ body.typing .tabbar{transform:translateY(140%);opacity:0;pointer-events:none}
 .more-load{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--mut);font-size:13.5px;font-weight:600;padding:12px 0 4px}
 .spin.sm{width:16px;height:16px;border-width:2.5px;margin:0}
 
-/* ===== Дневник: все приёмы пищи в одной карточке ===== */
-.card.diary{padding:6px 18px 10px}
-.msec{padding:12px 0 10px}
-.msec + .msec{border-top:1px solid var(--line)}
-.msec-head{display:flex;align-items:center;gap:10px;min-height:44px}
-.msec-ic{flex:none;width:36px;height:36px;border-radius:12px;background:var(--card2);display:grid;place-items:center;font-size:18px}
+/* ===== Дневник: все приёмы пищи в одной карточке, у каждого — своя цветная шапка =====
+   --mc задаётся из app.js для каждого раздела: «R,G,B» цвета приёма пищи */
+.card.diary{padding:10px 10px 12px}
+.msec{padding:0;--mc:155,160,174}
+.msec + .msec{margin-top:10px}
+.msec-head{display:flex;align-items:center;gap:10px;min-height:52px;padding:7px 7px 7px 8px;border-radius:18px;
+  background:linear-gradient(90deg,rgba(var(--mc),.2),rgba(var(--mc),.07));box-shadow:inset 3px 0 0 rgba(var(--mc),.85)}
+.msec-ic{flex:none;width:38px;height:38px;border-radius:12px;background:rgba(var(--mc),.22);display:grid;place-items:center;font-size:19px}
 .msec-t{flex:1;min-width:0}
 .msec-t b{display:block;font:700 16px var(--fd)}
 .msec-t small{color:var(--mut);font-weight:700;font-size:12.5px}
+.msec-k{flex:none;font:800 15px/1 var(--fd);white-space:nowrap}
+.msec-k small{font:700 11px var(--fb);color:var(--mut)}
+.msec.empty .msec-head{background:rgba(var(--mc),.06);box-shadow:inset 3px 0 0 rgba(var(--mc),.35)}
 .msec.empty .msec-t b{color:var(--mut)}
 .add-mini.sm{width:38px;height:38px;border-radius:12px}
 .add-mini.sm svg{width:19px;height:19px}
-.msec .it:first-of-type{border-top:0}
-.msec .it{padding-left:46px}
-.rep-btn{height:44px;margin-top:6px;font-size:14px}
-.msec .dish-save{margin:4px 0 0 46px}
+/* записи раздела — с полоской цвета приёма пищи слева */
+.msec-list{margin:6px 0 0 14px;padding:0 4px 0 12px;border-left:2px solid rgba(var(--mc),.45)}
+.msec-list .it:first-child{border-top:0}
+.msec-list .it{padding:9px 0}
+.rep-btn{height:44px;margin:8px 0 0;font-size:14px}
+.msec .dish-save{margin:2px 0 0}
 
 /* ===== Серия в верхней строке ===== */
 .datenav .dl{min-width:128px}
@@ -545,8 +546,6 @@ body.typing .tabbar{transform:translateY(140%);opacity:0;pointer-events:none}
 .gnote .ov-btn{font-size:12px;padding:5px 10px}
 .nowrap{white-space:nowrap}
 .card-head .pill{white-space:nowrap}
-.msec .it{padding-left:0}
-.msec .dish-save{margin-left:0}
 .srow > .sl{flex:1 1 0;min-width:0}
 .sum-row .label{white-space:nowrap}
 
@@ -608,3 +607,71 @@ body.typing .tabbar{transform:translateY(140%);opacity:0;pointer-events:none}
 .btns.allow-btns{grid-template-columns:1fr}
 /* Парные кнопки: при крупном шрифте текст переносится, а не уходит за край экрана */
 .btns .btn{white-space:normal;height:auto;min-height:54px;line-height:1.2;padding-top:8px;padding-bottom:8px}
+
+/* ===== Сетки «ключ — значение»: нечётный последний элемент — на всю ширину ===== */
+.kv > div:last-child:nth-child(odd){grid-column:1 / -1}
+
+/* ===== Заметка дня: кнопка «Мои заметки» под полем ===== */
+.notes-open{display:flex;align-items:center;gap:12px;width:100%;margin-top:6px;padding:10px 10px 10px 8px;border:0;border-radius:16px;background:var(--card2);text-align:left}
+.notes-open .mic{flex:none;width:36px;height:36px;border-radius:12px;background:rgba(255,79,94,.14);display:grid;place-items:center}
+.notes-open .mic svg{width:20px;height:20px;fill:none;stroke:var(--a2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.notes-open .t{flex:1;min-width:0;font-weight:800}
+.notes-open .t small{display:block;color:var(--mut);font-weight:600;font-size:12.5px}
+.notes-open .chev svg{width:18px;height:18px;fill:none;stroke:var(--mut2);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+
+/* ===== «Мои заметки»: карточки и заметки по дням ===== */
+.notes-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.note-card{display:flex;flex-direction:column;gap:4px;min-height:84px;max-height:150px;overflow:hidden;padding:12px;border:0;border-radius:16px;background:var(--card2);text-align:left;color:var(--tx)}
+.note-card b{font:700 14px/1.3 var(--fd)}
+.note-card span{font-size:13px;line-height:1.4;color:var(--mut);white-space:pre-line;overflow:hidden}
+.dnote-li{display:block;width:100%;margin-top:8px;padding:10px 12px;border:0;border-radius:14px;background:var(--card2);text-align:left;color:var(--tx)}
+.dnote-li small{display:block;color:var(--mut);font-weight:800;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:3px}
+.dnote-li span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;white-space:pre-line}
+
+/* ===== Сон на главной ===== */
+.sleep-card{cursor:pointer}
+.sleep-card .card-head{align-items:center}
+.sleep-card .card-head h2{margin-bottom:0}
+.sbadge{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:rgba(123,92,255,.18);color:var(--tx);font-size:12px;font-weight:800}
+.sbadge::before{content:"";width:7px;height:7px;border-radius:50%;background:#9C86FF}
+.sbadge.man{background:var(--card2)}
+.sbadge.man::before{background:var(--mut)}
+.sl-edit{font-size:12.5px;font-weight:800;color:var(--mut);margin-left:auto}
+.sbadge + .sl-edit{margin-left:10px}
+.sl-row{display:flex;align-items:baseline;gap:8px;margin-top:10px}
+.sl-row b{font:800 36px/1.05 var(--fd);letter-spacing:-.02em}
+.sl-row b small{font-size:17px;font-weight:700;color:var(--mut)}
+.sl-row > span{font-weight:700;color:var(--mut)}
+.sl-bar{position:relative;height:12px;border-radius:10px;background:var(--card2);margin:12px 0 8px;overflow:hidden}
+.sl-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:10px;background:var(--grad-v);transition:width .9s var(--ease)}
+.sl-bar i.ok{background:linear-gradient(90deg,#7B5CFF,#2EE6D6)}
+.sl-status{font-weight:700;font-size:14px;color:var(--mut)}
+.sl-link{color:#9C86FF;margin-top:8px}
+/* стадии сна: одна полоса из отрезков + подписи */
+.sl-stages{margin-top:12px}
+.sl-sbar{display:flex;gap:2px;height:10px;border-radius:6px;overflow:hidden;background:var(--card2)}
+.sl-sbar i{display:block;min-width:3px}
+.sl-sleg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:12px;font-weight:700;color:var(--mut)}
+.sl-sleg span{display:inline-flex;align-items:center;gap:5px}
+.sl-sleg i{width:9px;height:9px;border-radius:3px}
+.ss-d{background:#5B3FE0}
+.ss-l{background:#9C86FF}
+.ss-r{background:#2EE6D6}
+.ss-s{background:#7B8BFF}
+.ss-w{background:#FFB547}
+/* 7 ночей */
+.sweek{display:flex;align-items:flex-end;gap:6px;height:76px;margin-top:14px;position:relative}
+.sweek .wb{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;cursor:pointer}
+.sweek .wb i{display:block;width:100%;max-width:26px;border-radius:8px 8px 4px 4px;background:rgba(123,92,255,.35);min-height:4px;transition:height .7s var(--ease)}
+.sweek .wb.ok i{background:linear-gradient(180deg,#9C86FF,#7B5CFF)}
+.sweek .wb span{font-size:11px;font-weight:700;color:var(--mut)}
+.sweek .wb.cur span{color:var(--tx);font-weight:800}
+.sweek .gl{position:absolute;left:0;right:0;border-top:1.5px dashed var(--mut2);opacity:.6;pointer-events:none}
+.sl-res{text-align:center;font:800 18px var(--fd);margin:14px 0 4px}
+
+/* ===== Советы под графиками «Прогресса»: тихая строка, не отвлекает ===== */
+.tip{display:flex;gap:8px;align-items:flex-start;margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--card2);font-size:13px;line-height:1.4;font-weight:600;color:var(--mut)}
+.tip-i{flex:none;font-size:13px;line-height:1.4}
+.seg.seg5{grid-template-columns:repeat(5,1fr)}
+.seg.seg5 button{padding:0 2px}
+.sheet .sl-stages{margin:4px 0 16px}
