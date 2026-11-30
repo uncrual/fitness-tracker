@@ -667,7 +667,6 @@ body.typing .tabbar{transform:translateY(140%);opacity:0;pointer-events:none}
 .sweek .wb span{font-size:11px;font-weight:700;color:var(--mut)}
 .sweek .wb.cur span{color:var(--tx);font-weight:800}
 .sweek .gl{position:absolute;left:0;right:0;border-top:1.5px dashed var(--mut2);opacity:.6;pointer-events:none}
-.sl-res{text-align:center;font:800 18px var(--fd);margin:14px 0 4px}
 
 /* ===== Советы под графиками «Прогресса»: тихая строка, не отвлекает ===== */
 .tip{display:flex;gap:8px;align-items:flex-start;margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--card2);font-size:13px;line-height:1.4;font-weight:600;color:var(--mut)}
@@ -675,3 +674,24 @@ body.typing .tabbar{transform:translateY(140%);opacity:0;pointer-events:none}
 .seg.seg5{grid-template-columns:repeat(5,1fr)}
 .seg.seg5 button{padding:0 2px}
 .sheet .sl-stages{margin:4px 0 16px}
+
+/* ===== Циферблат сна: дуга от «лёг» до «встал», ползунки на концах ===== */
+.sdial{position:relative;width:min(300px,100%);aspect-ratio:1;margin:6px auto 0}
+.sd-svg{display:block;width:100%;height:100%;touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none}
+.sd-track{fill:none;stroke:var(--card2);stroke-width:34}
+.sd-tick{stroke:var(--mut2);stroke-width:1.2;opacity:.55;stroke-linecap:round}
+.sd-tick.h{stroke:var(--mut);stroke-width:2;opacity:.9}
+.sd-lab{font:700 13px var(--fb);fill:var(--mut)}
+.sd-arc{fill:none;stroke:#7B5CFF;stroke-width:34;stroke-linecap:round;transition:stroke .2s}
+.sd-dots{fill:none;stroke:rgba(255,255,255,.6);stroke-width:2.2;stroke-dasharray:.1 6;stroke-linecap:round}
+.sd-knob circle{fill:#7B5CFF;stroke:rgba(255,255,255,.9);stroke-width:2}
+.sd-knob .sd-ic{fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sd-knob.b .sd-ic{fill:#fff;stroke:none}
+.sd-svg.drag .sd-arc{stroke:#8E73FF}
+.sd-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;pointer-events:none}
+.sd-t{display:flex;align-items:center;gap:5px;margin-left:-8px}
+.sd-t b{font:800 24px/1.15 var(--fd);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.sd-i{font-size:14px;width:18px;text-align:center}
+.sd-c small{margin-top:4px;padding:4px 12px;border-radius:999px;background:rgba(123,92,255,.18);font:800 13px var(--fb);color:var(--tx)}
+.sd-hint{text-align:center;font-size:12.5px;margin:6px 0 12px}
+[data-theme="glass"] .sd-track{stroke:rgba(255,255,255,.1)}

@@ -582,17 +582,91 @@ function renderSleep() {
     c.appendChild(wk);
   }
 }
+/// Циферблат сна на 24 часа: 0 вверху, 6 справа, 12 внизу, 18 слева. Дуга — от «лёг» до «встал».
+// Тянешь луну — время отбоя, солнце — подъёма, саму дугу — сдвигаются оба (длительность та же). Шаг 5 минут.
+// tm = { b, e } — минуты от полуночи, меняются на месте
+function sleepDial(tm) {
+  const NS = 'http://www.w3.org/2000/svg', C0 = 150, R = 118, DAY = 1440;
+  const el = (tag, a) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); return e; };
+  const pt = (m, r) => { const t = m / DAY * 2 * Math.PI; return [C0 + r * Math.sin(t), C0 - r * Math.cos(t)]; };
+  const fx = (v) => v.toFixed(1);
+  const svg = el('svg', { viewBox: '0 0 300 300', class: 'sd-svg' });
+  svg.appendChild(el('circle', { cx: C0, cy: C0, r: R, class: 'sd-track' }));
+  // деления: каждые 15 минут, у часа — длиннее; подписи 0, 6, 12, 18
+  for (let i = 0; i < 96; i++) {
+    const m = i * 15, hr = i % 4 === 0, a = pt(m, 94), b = pt(m, hr ? 86 : 90);
+    svg.appendChild(el('line', { x1: fx(a[0]), y1: fx(a[1]), x2: fx(b[0]), y2: fx(b[1]), class: 'sd-tick' + (hr ? ' h' : '') }));
+  }
+  [0, 6, 12, 18].forEach((hh) => { const p = pt(hh * 60, 72); const t = el('text', { x: fx(p[0]), y: fx(p[1] + 5), class: 'sd-lab', 'text-anchor': 'middle' }); t.textContent = hh; svg.appendChild(t); });
+  const arc = el('path', { class: 'sd-arc' }), dots = el('path', { class: 'sd-dots' });
+  svg.appendChild(arc); svg.appendChild(dots);
+  const knob = (cls, d) => { const g = el('g', { class: 'sd-knob ' + cls }); g.appendChild(el('circle', { r: 17 })); g.appendChild(el('path', { d: d, class: 'sd-ic' })); svg.appendChild(g); return g; };
+  const kb = knob('b', 'M2.5-7.5a7.5 7.5 0 1 0 5 12.8A6.2 6.2 0 0 1 2.5-7.5z');
+  const ke = knob('e', 'M0-3.6a3.6 3.6 0 1 0 0 7.2a3.6 3.6 0 1 0 0-7.2zM0-9v2.4M0 6.6V9M-9 0h2.4M6.6 0H9M-6.4-6.4l1.7 1.7M4.7 4.7l1.7 1.7M-6.4 6.4l1.7-1.7M4.7-4.7l1.7-1.7');
+  const hm = (m) => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+  const tb = h('b'), te = h('b'), td = h('small');
+  const center = h('div', { class: 'sd-c' },
+    h('div', { class: 'sd-t' }, h('span', { class: 'sd-i', text: '🌙' }), tb),
+    h('div', { class: 'sd-t' }, h('span', { class: 'sd-i', text: '☀️' }), te), td);
+  function draw() {
+    const d = (tm.e - tm.b + DAY) % DAY, a = pt(tm.b, R), b = pt(tm.e, R);
+    const path = d ? 'M' + fx(a[0]) + ' ' + fx(a[1]) + 'A' + R + ' ' + R + ' 0 ' + (d > DAY / 2 ? 1 : 0) + ' 1 ' + fx(b[0]) + ' ' + fx(b[1]) : '';
+    arc.setAttribute('d', path); dots.setAttribute('d', path);
+    kb.setAttribute('transform', 'translate(' + fx(a[0]) + ' ' + fx(a[1]) + ')');
+    ke.setAttribute('transform', 'translate(' + fx(b[0]) + ' ' + fx(b[1]) + ')');
+    tb.textContent = hm(tm.b); te.textContent = hm(tm.e);
+    td.textContent = d ? fmtDur(d) : 'выбери время';
+  }
+  // Минуты по точке касания: угол от центра, по часовой от верха
+  const minAt = (e) => {
+    const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 300 - C0, y = (e.clientY - r.top) / r.height * 300 - C0;
+    let a = Math.atan2(x, -y); if (a < 0) a += 2 * Math.PI;
+    return a / (2 * Math.PI) * DAY;
+  };
+  const snap = (m) => ((Math.round(m / 5) * 5) % DAY + DAY) % DAY;
+  const gap = (a, b) => { const d = Math.abs(a - b) % DAY; return Math.min(d, DAY - d); };
+  let drag = null;
+  const set = (k, v) => {
+    if (tm[k] === v) return false;
+    if (Math.floor(v / 15) !== Math.floor(tm[k] / 15)) buzz('l'); // лёгкий щелчок каждые 15 минут
+    tm[k] = v; return true;
+  };
+  function move(e) {
+    if (!drag) return;
+    const m = minAt(e);
+    let ch;
+    if (drag.k === 'both') { const dlt = m - drag.m0; ch = set('b', snap(drag.b0 + dlt)) | set('e', snap(drag.e0 + dlt)); }
+    else ch = set(drag.k, snap(m));
+    if (ch) draw();
+  }
+  svg.addEventListener('pointerdown', (e) => {
+    const m = minAt(e), inArc = (m - tm.b + DAY) % DAY <= (tm.e - tm.b + DAY) % DAY;
+    const db = gap(m, tm.b), de = gap(m, tm.e);
+    if (Math.min(db, de) <= 75) drag = { k: db <= de ? 'b' : 'e' };
+    else if (inArc) drag = { k: 'both', m0: m, b0: tm.b, e0: tm.e };
+    else drag = { k: db <= de ? 'b' : 'e' }; // нажатие по пустому кругу — ближайший конец прыгает сюда
+    try { svg.setPointerCapture(e.pointerId); } catch (err) {}
+    svg.classList.add('drag');
+    if (drag.k !== 'both') move(e);
+    e.preventDefault();
+  });
+  svg.addEventListener('pointermove', move);
+  const end = () => { drag = null; svg.classList.remove('drag'); };
+  svg.addEventListener('pointerup', end);
+  svg.addEventListener('pointercancel', end);
+  draw();
+  return h('div', { class: 'sdial' }, svg, center);
+}
 // Шторка сна: время «лёг / встал», норма сна, вернуть авто
 function viewSleep(k) {
   return {
     render() {
       const x = S.sleep[k], hcOn = S.cfg.health.on && !!P.Health;
-      const bIn = h('input', { class: 'in', type: 'time', value: (x && x.b) || '23:00' });
-      const eIn = h('input', { class: 'in', type: 'time', value: (x && x.e) || '07:00' });
-      const res = h('div', { class: 'sl-res' });
-      const dur = () => { if (!validTime(bIn.value) || !validTime(eIn.value)) return 0; return (toMin(eIn.value) - toMin(bIn.value) + 1440) % 1440; };
-      const upd = () => { const m = dur(); res.textContent = m ? 'Получается ' + fmtDur(m) : 'Укажи время'; };
-      bIn.oninput = upd; eIn.oninput = upd; upd();
+      // Время — на круглом циферблате (тянуть луну, солнце или дугу), шаг 5 минут
+      const r5 = (t) => (Math.round(toMin(t) / 5) * 5) % 1440;
+      const tm = { b: r5((x && x.b) || '23:00'), e: r5((x && x.e) || '07:00') };
+      const hm = (m) => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+      const dur = () => (tm.e - tm.b + 1440) % 1440;
       const goalSeg = seg([420, 450, 480, 510, 540].map((v) => ({ v: v, t: fmtG(v / 60) + ' ч' })), S.cfg.sleepGoal || 480, (v) => { S.cfg.sleepGoal = +v; save(); renderAll(); }, 'seg5');
       const info = [];
       if (x && x.src === 'hc') info.push(h('p', { class: 'mut', style: 'margin:0 0 6px;font-size:13px', text: 'Сейчас данные авто (Samsung Health). Если запишешь своё время, будет твоё — вернуть авто можно здесь же.' }));
@@ -603,12 +677,12 @@ function viewSleep(k) {
       if (x && x.st) info.push(sleepStages(x.st));
       return h('div', null, sheetHead(k === tk() ? 'Сон прошлой ночью' : 'Сон: ночь на ' + fmtLong(k)),
         info,
-        h('div', { class: 'form' }, field('Лёг', bIn), field('Встал', eIn)),
-        res,
+        sleepDial(tm),
+        h('p', { class: 'mut sd-hint', text: 'Тяни 🌙 — когда лёг, ☀️ — когда встал, а дугу — чтобы сдвинуть всё сразу.' }),
         h('button', { class: 'btn full', onclick: () => {
           const m = dur();
           if (m < 30) { toast('Проверь время: сон меньше 30 минут'); return; }
-          const prev = S.sleep[k], rec = { src: 'manual', m: m, b: bIn.value, e: eIn.value };
+          const prev = S.sleep[k], rec = { src: 'manual', m: m, b: hm(tm.b), e: hm(tm.e) };
           if (prev && prev.hc) rec.hc = prev.hc;
           S.sleep[k] = rec; save(); renderAll(); buzz('m'); Sheet.close();
           toast('Сон записан: ' + fmtDur(m), () => { if (prev) S.sleep[k] = prev; else delete S.sleep[k]; save(); renderAll(); });
@@ -3505,7 +3579,7 @@ function bind() {
 function swipeToClose(sh) {
   let y0 = null, x0 = 0, dy = 0, mode = '';
   sh.addEventListener('touchstart', (e) => {
-    if (e.touches.length !== 1 || e.target.closest('input,textarea,.mealsel,.fchips,.st-range,.sctl')) { y0 = null; return; }
+    if (e.touches.length !== 1 || e.target.closest('input,textarea,.mealsel,.fchips,.st-range,.sctl,.sdial')) { y0 = null; return; }
     y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; mode = '';
   }, { passive: true });
   sh.addEventListener('touchmove', (e) => {
