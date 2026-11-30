@@ -631,8 +631,8 @@ function viewTime(title, t, onSave) {
 }
 // Циферблат сна на 24 часа: 0 вверху, 6 справа, 12 внизу, 18 слева. Дуга — от «лёг» до «встал».
 // Тянешь луну — время отбоя, солнце — подъёма, саму дугу — сдвигаются оба (длительность та же). Шаг 5 минут.
-// tm = { b, e } — минуты от полуночи, меняются на месте
-function sleepDial(tm) {
+// tm = { b, e } — минуты от полуночи, меняются на месте; onCommit() — когда отпустил палец после изменения
+function sleepDial(tm, onCommit) {
   const NS = 'http://www.w3.org/2000/svg', C0 = 150, R = 118, DAY = 1440;
   const el = (tag, a) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); return e; };
   const pt = (m, r) => { const t = m / DAY * 2 * Math.PI; return [C0 + r * Math.sin(t), C0 - r * Math.cos(t)]; };
@@ -672,7 +672,7 @@ function sleepDial(tm) {
   };
   const snap = (m) => ((Math.round(m / 5) * 5) % DAY + DAY) % DAY;
   const gap = (a, b) => { const d = Math.abs(a - b) % DAY; return Math.min(d, DAY - d); };
-  let drag = null;
+  let drag = null, moved = false;
   const set = (k, v) => {
     if (tm[k] === v) return false;
     if (Math.floor(v / 15) !== Math.floor(tm[k] / 15)) buzz('l'); // лёгкий щелчок каждые 15 минут
@@ -684,7 +684,7 @@ function sleepDial(tm) {
     let ch;
     if (drag.k === 'both') { const dlt = m - drag.m0; ch = set('b', snap(drag.b0 + dlt)) | set('e', snap(drag.e0 + dlt)); }
     else ch = set(drag.k, snap(m));
-    if (ch) draw();
+    if (ch) { draw(); moved = true; }
   }
   svg.addEventListener('pointerdown', (e) => {
     const m = minAt(e), inArc = (m - tm.b + DAY) % DAY <= (tm.e - tm.b + DAY) % DAY;
@@ -698,48 +698,53 @@ function sleepDial(tm) {
     e.preventDefault();
   });
   svg.addEventListener('pointermove', move);
-  const end = () => { drag = null; svg.classList.remove('drag'); };
+  const end = () => { const was = drag && moved; drag = null; moved = false; svg.classList.remove('drag'); if (was && onCommit) onCommit(); };
   svg.addEventListener('pointerup', end);
   svg.addEventListener('pointercancel', end);
   draw();
   return h('div', { class: 'sdial' }, svg, center);
 }
-// Шторка сна: время «лёг / встал», норма сна, вернуть авто
+// Шторка сна: время «лёг / встал» на циферблате — сохраняется само, когда отпускаешь палец; вернуть авто
 function viewSleep(k) {
   return {
     render() {
-      const x = S.sleep[k], hcOn = S.cfg.health.on && !!P.Health;
-      // Время — на круглом циферблате (тянуть луну, солнце или дугу), шаг 5 минут
+      const hcOn = S.cfg.health.on && !!P.Health, x0 = S.sleep[k];
       const r5 = (t) => (Math.round(toMin(t) / 5) * 5) % 1440;
-      const tm = { b: r5((x && x.b) || '23:00'), e: r5((x && x.e) || '07:00') };
-      const hm = (m) => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+      const tm = { b: r5((x0 && x0.b) || '23:00'), e: r5((x0 && x0.e) || '07:00') };
       const dur = () => (tm.e - tm.b + 1440) % 1440;
-      const goalSeg = seg([420, 450, 480, 510, 540].map((v) => ({ v: v, t: fmtG(v / 60) + ' ч' })), S.cfg.sleepGoal || 480, (v) => { S.cfg.sleepGoal = +v; save(); renderAll(); }, 'seg5');
-      const info = [];
-      if (x && x.src === 'hc') info.push(h('p', { class: 'mut', style: 'margin:0 0 6px;font-size:13px', text: 'Сейчас данные авто (Samsung Health). Если запишешь своё время, будет твоё — вернуть авто можно здесь же.' }));
-      if (x && x.src === 'manual' && x.hc) info.push(h('div', { class: 'msg', style: 'margin:0 0 10px' }, 'Сейчас твоё время, авто — ' + fmtDur(x.hc.m) + (x.hc.b ? ' (' + x.hc.b + ' → ' + x.hc.e + ')' : '') + '.',
-        h('button', { class: 'btn sec full', style: 'margin-top:10px;height:46px', onclick: () => {
-          S.sleep[k] = Object.assign({ src: 'hc', hc: x.hc }, x.hc); save(); renderAll(); buzz('m'); Sheet.close(); toast('Сон снова авто: ' + fmtDur(x.hc.m));
-        } }, '↺ Вернуть авто')));
-      if (x && x.st) info.push(sleepStages(x.st));
-      return h('div', null, sheetHead(k === tk() ? 'Сон прошлой ночью' : 'Сон: ночь на ' + fmtLong(k)),
-        info,
-        sleepDial(tm),
-        h('p', { class: 'mut sd-hint', text: 'Тяни 🌙 — когда лёг, ☀️ — когда встал, а дугу — чтобы сдвинуть всё сразу.' }),
-        h('button', { class: 'btn full', onclick: () => {
-          const m = dur();
-          if (m < 30) { toast('Проверь время: сон меньше 30 минут'); return; }
-          const prev = S.sleep[k], rec = { src: 'manual', m: m, b: hm(tm.b), e: hm(tm.e) };
-          if (prev && prev.hc) rec.hc = prev.hc;
-          S.sleep[k] = rec; save(); renderAll(); buzz('m'); Sheet.close();
-          toast('Сон записан: ' + fmtDur(m), () => { if (prev) S.sleep[k] = prev; else delete S.sleep[k]; save(); renderAll(); });
-        } }, 'Сохранить'),
-        x && x.src === 'manual' && !x.hc ? h('button', { class: 'btn danger-btn full', onclick: () => {
+      const mark = h('div', { class: 'saved-mark st-saved', text: x0 ? 'Сохраняется само' : 'Передвинь время — сохранится само' });
+      const box = h('div'), del = h('div');
+      // Подсказка «авто / твоё», «вернуть авто» и стадии — перерисовываются после каждого сохранения
+      function drawInfo() {
+        const x = S.sleep[k];
+        box.innerHTML = ''; del.innerHTML = '';
+        if (x && x.src === 'hc') box.appendChild(h('p', { class: 'mut', style: 'margin:0 0 6px;font-size:13px', text: 'Сейчас данные авто (Samsung Health). Если передвинешь время, будет твоё — вернуть авто можно здесь же.' }));
+        if (x && x.src === 'manual' && x.hc) box.appendChild(h('div', { class: 'msg', style: 'margin:0 0 10px' }, 'Сейчас твоё время, авто — ' + fmtDur(x.hc.m) + (x.hc.b ? ' (' + x.hc.b + ' → ' + x.hc.e + ')' : '') + '.',
+          h('button', { class: 'btn sec full', style: 'margin-top:10px;height:46px', onclick: () => {
+            S.sleep[k] = Object.assign({ src: 'hc', hc: x.hc }, x.hc); save(); renderAll(); buzz('m'); Sheet.close(); toast('Сон снова авто: ' + fmtDur(x.hc.m));
+          } }, '↺ Вернуть авто')));
+        if (x && x.src === 'hc' && x.st) box.appendChild(sleepStages(x.st));
+        if (x && x.src === 'manual' && !x.hc) del.appendChild(h('button', { class: 'btn danger-btn full', onclick: () => {
           const prev = S.sleep[k]; delete S.sleep[k]; save(); renderAll(); Sheet.close();
           toast('Запись сна удалена', () => { S.sleep[k] = prev; save(); renderAll(); });
-        } }, 'Удалить запись') : null,
-        h('div', { class: 'sec-t', text: 'Норма сна' }), goalSeg,
-        h('p', { class: 'mut', style: 'font-size:13px', text: 'Взрослым обычно нужно 7–9 часов. Сон записывается на день, когда проснулся.' }),
+        } }, 'Удалить запись'));
+      }
+      const commit = () => {
+        const m = dur(), b = fmtHM(tm.b), e = fmtHM(tm.e), prev = S.sleep[k];
+        if (m < 30) { mark.textContent = 'Меньше 30 минут — проверь время'; return; }
+        if (prev && prev.src === 'manual' && prev.b === b && prev.e === e) return;
+        const rec = { src: 'manual', m: m, b: b, e: e };
+        if (prev && prev.hc) rec.hc = prev.hc;
+        S.sleep[k] = rec; save(); renderAll(); buzz('m');
+        mark.textContent = '✓ Сохранено';
+        drawInfo();
+      };
+      drawInfo();
+      return h('div', null, sheetHead(k === tk() ? 'Сон прошлой ночью' : 'Сон: ночь на ' + fmtLong(k)),
+        box,
+        sleepDial(tm, commit),
+        mark,
+        del,
         !hcOn ? h('button', { class: 'link-btn', style: 'color:var(--a2)', onclick: () => Sheet.push(viewHealth()) }, 'Подтягивать сон из Samsung Health автоматически →')
           : hcState.sleepOk === false ? h('button', { class: 'link-btn', style: 'color:var(--a2)', onclick: hcAllowSleep }, 'Разрешить доступ ко сну →') : null);
     }
@@ -2024,7 +2029,7 @@ function viewProfileEdit() {
    Подкрутил значение кнопками — оно стало своим и больше не пересчитывается. «↺» возвращает авто. */
 function viewGoals() {
   const ov = Object.assign({}, S.cfg.goalOv || {});
-  const st = { waterOn: !S.cfg.waterOff };
+  const st = { waterOn: !S.cfg.waterOff, sleep: S.cfg.sleepGoal || 480 };
   const draft = (o) => ({ profile: S.profile, weights: S.weights, cfg: { goalOv: o || ov } });
   const calcNow = () => goalsFor(draft(), null, true);
   const autoOf = (k) => { const o2 = Object.assign({}, ov); delete o2[k]; return goalsFor(draft(o2), null, true)[k]; };
@@ -2059,6 +2064,8 @@ function viewGoals() {
       row('stMin', { label: 'Цель', sub: 'отметит привычку', step: 500, min: 0, max: 50000 });
       row('stMax', { label: 'Максимум', sub: 'конец полосы', step: 500, min: 0, max: 60000 });
       row('water', { label: 'В день', step: 250, min: 250, max: 6000, unit: 'мл' });
+      // Норма сна — своя настройка (не из профиля): 5–12 ч шагом 30 минут
+      R.sleep = stepRow({ label: 'Норма', sub: 'взрослым обычно 7–9 ч', step: 30, min: 300, max: 720, value: st.sleep, fmt: fmtDur, onChange: (v) => { st.sleep = v; } });
       R.water.style.display = st.waterOn ? '' : 'none';
       const wSw = h('button', { class: 'sw' + (st.waterOn ? ' on' : ''), 'aria-label': 'Показывать воду', onclick: () => { st.waterOn = !st.waterOn; wSw.classList.toggle('on', st.waterOn); R.water.style.display = st.waterOn ? '' : 'none'; buzz('l'); } });
       const waterRow = h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('span', null, 'Показывать воду на главной')), wSw);
@@ -2082,10 +2089,12 @@ function viewGoals() {
         gcard('Белки, жиры, углеводы', '🥩', [R.pMin, R.pMax, R.fat, R.carb, macroHost]),
         gcard('Шаги', '👟', [R.stMin, R.stMax]),
         gcard('Вода', '💧', [waterRow, R.water]),
+        gcard('Сон', '😴', [R.sleep]),
         resetAll,
         h('button', { class: 'btn full', onclick: () => {
           S.cfg.goalOv = Object.assign({}, ov);
           S.cfg.waterOff = !st.waterOn;
+          S.cfg.sleepGoal = st.sleep;
           save(); renderAll(); buzz('ok'); toast('Цели сохранены'); closeOrPop();
         } }, 'Сохранить'));
       refresh();
@@ -2132,7 +2141,8 @@ function renderProfile() {
       kv('Калории в день', fmtN(g.kcal) + ' ккал'), kv('Коридор', fmtN(g.kMin) + '–' + fmtN(g.kMax)),
       kv('Белки', g.pMin + (g.pMax > g.pMin ? '–' + g.pMax : '') + ' г'), kv('Жиры / углеводы', g.fat + ' / ' + g.carb + ' г'),
       kv('Шаги', g.stMin ? stRange(g) : '—'), kv('Вода', g.water ? fmtG(g.water / 1000) + ' л' : '—'),
-      kv('Вес сейчас', lw ? fmtG(lw) + ' кг' : '—'), kv('Цель по весу', pr.gw ? fmtG(pr.gw) + ' кг' : '—')),
+      kv('Вес сейчас', lw ? fmtG(lw) + ' кг' : '—'), kv('Цель по весу', pr.gw ? fmtG(pr.gw) + ' кг' : '—'),
+      kv('Норма сна', fmtDur(S.cfg.sleepGoal || 480))),
     h('button', { class: 'goal-btn', onclick: () => { buzz('l'); Sheet.open(viewGoals()); } },
       h('span', { class: 'gb-ic' }, icon(MI.target)),
       h('span', { class: 't' }, 'Изменить цели на день', h('small', { text: !ovCount() ? 'Рекомендованные по профилю' : ovCount() === GOAL_KEYS.length ? 'Все значения свои' : 'Рекомендованные · своих: ' + ovCount() })),

@@ -671,8 +671,6 @@ body.typing .tabbar{transform:translateY(140%);opacity:0;pointer-events:none}
 /* ===== Советы под графиками «Прогресса»: тихая строка, не отвлекает ===== */
 .tip{display:flex;gap:8px;align-items:flex-start;margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--card2);font-size:13px;line-height:1.4;font-weight:600;color:var(--mut)}
 .tip-i{flex:none;font-size:13px;line-height:1.4}
-.seg.seg5{grid-template-columns:repeat(5,1fr)}
-.seg.seg5 button{padding:0 2px}
 .sheet .sl-stages{margin:4px 0 16px}
 
 /* ===== Циферблат сна: дуга от «лёг» до «встал», ползунки на концах ===== */
@@ -693,7 +691,6 @@ body.typing .tabbar{transform:translateY(140%);opacity:0;pointer-events:none}
 .sd-t b{font:800 24px/1.15 var(--fd);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .sd-i{font-size:14px;width:18px;text-align:center}
 .sd-c small{margin-top:4px;padding:4px 12px;border-radius:999px;background:rgba(123,92,255,.18);font:800 13px var(--fb);color:var(--tx)}
-.sd-hint{text-align:center;font-size:12.5px;margin:6px 0 12px}
 [data-theme="glass"] .sd-track{stroke:rgba(255,255,255,.1)}
 
 /* ===== Барабаны времени (напоминания): крутятся пальцем, встают на строку ===== */
