@@ -1,6 +1,6 @@
 {
   "name": "moy-plan",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "private": true,
   "dependencies": {
     "@capacitor-mlkit/barcode-scanning": "^8.2.2",
